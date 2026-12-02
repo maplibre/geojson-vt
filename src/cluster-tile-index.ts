@@ -385,6 +385,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
         }
         const z2 = Math.pow(2, z);
         if (!this.options.wrap && (x < 0 || x >= z2 || y < 0 || y >= z2)) return null;
+        if (this.options.wrap) x = (x % z2 + z2) % z2; // a column outside a world that wraps repeats one inside it
         const {extent, radius} = this.options;
         const p = radius / extent;
         const top = encode((y - p) / z2);
