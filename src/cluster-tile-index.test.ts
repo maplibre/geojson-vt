@@ -250,6 +250,19 @@ test('returns no tile outside the world in a unit square without wrap', () => {
     expect([index.getTile(0, -1, 0), index.getTile(0, 1, 0), index.getTile(0, 0, -1), index.getTile(0, 0, 1)]).toEqual([null, null, null, null]);
 });
 
+test('returns the tile of the column inside the world for a column outside a world that wraps', () => {
+    const index = new ClusterTileIndex();
+    index.load([
+        {type: 'Feature', properties: {name: 'west'}, geometry: {type: 'Point', coordinates: [-160, 10]}},
+        {type: 'Feature', properties: {name: 'east'}, geometry: {type: 'Point', coordinates: [160, 10]}}
+    ]);
+
+    expect(index.getTile(1, 0, 0).features).toHaveLength(1);
+    expect(index.getTile(1, 1, 0).features).toHaveLength(1);
+    expect(index.getTile(1, -1, 0)).toEqual(index.getTile(1, 1, 0));
+    expect(index.getTile(1, 2, 0)).toEqual(index.getTile(1, 0, 0));
+});
+
 test('limits minZoom and maxZoom to 30, the highest zoom level a cluster id can hold', () => {
     const index = new ClusterTileIndex({minZoom: 40, maxZoom: 40});
     const point: GeoJSON.Feature<GeoJSON.Point> = {type: 'Feature', properties: null, geometry: {type: 'Point', coordinates: [10, 10]}};
