@@ -510,7 +510,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                 id = this.points[data[k + OFFSET_ID]].id as number | string | undefined;
             }
 
-            if (id !== undefined) f.id = id;
+            if (id != null) f.id = id;
 
             tile.features.push(f);
         }
