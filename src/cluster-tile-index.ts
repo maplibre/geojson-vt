@@ -384,7 +384,8 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
             return null;
         }
         const z2 = Math.pow(2, z);
-        if (!this.options.wrap && (x < 0 || x >= z2 || y < 0 || y >= z2)) return null;
+        if (y < 0 || y >= z2) return null; // a world only wraps around the antimeridian, so a row outside it has no tile
+        if (!this.options.wrap && (x < 0 || x >= z2)) return null;
         if (this.options.wrap) x = (x % z2 + z2) % z2; // a column outside a world that wraps repeats one inside it
         const {extent, radius} = this.options;
         const p = radius / extent;

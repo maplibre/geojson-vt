@@ -263,6 +263,18 @@ test('returns the tile of the column inside the world for a column outside a wor
     expect(index.getTile(1, 2, 0)).toEqual(index.getTile(1, 0, 0));
 });
 
+test('returns no tile for a row outside a world that wraps', () => {
+    const index = new ClusterTileIndex();
+    index.load([
+        {type: 'Feature', properties: {name: 'north'}, geometry: {type: 'Point', coordinates: [10, 89]}},
+        {type: 'Feature', properties: {name: 'south'}, geometry: {type: 'Point', coordinates: [10, -89]}}
+    ]);
+
+    expect(index.getTile(1, 1, 0).features).toHaveLength(1);
+    expect(index.getTile(1, 1, 1).features).toHaveLength(1);
+    expect([index.getTile(1, 1, -1), index.getTile(1, 1, 2)]).toEqual([null, null]);
+});
+
 test('limits minZoom and maxZoom to 30, the highest zoom level a cluster id can hold', () => {
     const index = new ClusterTileIndex({minZoom: 40, maxZoom: 40});
     const point: GeoJSON.Feature<GeoJSON.Point> = {type: 'Feature', properties: null, geometry: {type: 'Point', coordinates: [10, 10]}};
