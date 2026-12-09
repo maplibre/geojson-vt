@@ -1,5 +1,5 @@
 
-import {createFeature, createPointFeature, isHole, toElevationIndex} from './feature';
+import {createElevations, createFeature, createPointFeature, isHole, toElevationIndex} from './feature';
 import type { GeoJSONVTInternalFeature, GeoJSONVTInternalLineStringFeature, GeoJSONVTInternalMultiLineStringFeature, GeoJSONVTInternalMultiPointFeature, GeoJSONVTInternalMultiPolygonFeature, GeoJSONVTInternalPolygonFeature, GeoJSONVTOptions, GeoJSONVTSourceCoords } from './definitions';
 
 export const enum AxisType {
@@ -92,7 +92,7 @@ function clipPointsFeature(feature: GeoJSONVTInternalMultiPointFeature, clipped:
     }
 
     const out = new Float64Array(count * 3);
-    const elevations = feature.elevations && new Float64Array(Math.ceil(out.length / 3));
+    const elevations = feature.elevations && createElevations(out);
     let next = 0;
     for (let i = 0; i < geom.length; i += 3) {
         const a = geom[i + axis] + axisOffset;
@@ -125,7 +125,7 @@ function clipRingsFeature(feature: RingsFeature, clipped: GeoJSONVTInternalFeatu
     const metricsOf = options.lineMetrics && feature.type === 'LineString' ? feature : null;
     const metrics: number[] = [];
     let out = new Float64Array(length);
-    const elevations = feature.elevations && new Float64Array(Math.ceil(out.length / 3));
+    const elevations = feature.elevations && createElevations(out);
     let next = 0;
     let hasOuter = false;
     for (let i = 0; i < geom.length;) {
@@ -148,7 +148,8 @@ function clipRingsFeature(feature: RingsFeature, clipped: GeoJSONVTInternalFeatu
         // each part of the line becomes a feature, to be able to track its metrics
         for (let i = 0, part = 0; i < out.length; part += 2) {
             const ringEnd = i + 2 + out[i] * 3;
-            const line = createFeature(feature.id, 'LineString', i === 0 && ringEnd === out.length ? out : out.slice(i, ringEnd), feature.tags, elevations?.slice(toElevationIndex(i + 2), toElevationIndex(ringEnd)));
+            const isWhole = i === 0 && ringEnd === out.length;
+            const line = createFeature(feature.id, 'LineString', isWhole ? out : out.slice(i, ringEnd), feature.tags, isWhole ? elevations : elevations?.slice(toElevationIndex(i + 2), toElevationIndex(ringEnd)));
             line.start = metrics[part];
             line.end = metrics[part + 1];
             line.size = metricsOf.size;

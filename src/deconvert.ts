@@ -1,6 +1,6 @@
 import {mercatorWorldCoordinateHelper, type WorldCoordinateHelper} from './world-coordinate-helper';
 import type {GeoJSONVTInternalFeature, GeoJSONVTSourceCoords} from './definitions';
-import {isHole, toElevationIndex} from './feature';
+import {isHole, toElevationIndex, toPosition} from './feature';
 
 /**
  * Converts internal source features back to GeoJSON format.
@@ -107,8 +107,4 @@ function unprojectPoints(coords: GeoJSONVTSourceCoords, offset: number, start: n
     }
 
     return result;
-}
-
-function toPosition(x: number, y: number, elevation?: number): GeoJSON.Position {
-    return elevation === undefined ? [x, y] : [x, y, elevation];
 }

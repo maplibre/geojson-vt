@@ -80,8 +80,8 @@ export type GeoJSONVTOptions = {
     /**
      * Whether to keep the elevation of each position, which is the third value of a GeoJSON position, in meters.
      * With `true`, every position `getTile` returns is `[x, y, elevation]`, and `getData` returns the elevations too.
-     * A position without an elevation gets 0. Where a line is cut at the edge of a tile, the elevation is interpolated.
-     * Simplification only looks at x and y. Clustered points have no elevation.
+     * A position without an elevation gets 0, and so does a cluster. Where a line is cut at the edge of a tile, the
+     * elevation is interpolated. Simplification only looks at x and y. Tiles hold elevations as 32-bit floats.
      * @default false
      */
     elevation?: boolean;
@@ -92,10 +92,10 @@ export type GeoJSONVTOptions = {
      */
     cluster?: boolean;
     /**
-     * Options for the Supercluster point clustering algorithm. `coordinates` and `wrap` come from the options above.
+     * Options for the Supercluster point clustering algorithm. `coordinates`, `wrap` and `elevation` come from the options above.
      * @see {@link SuperclusterOptions}
      */
-    clusterOptions?: Omit<SuperclusterOptions, 'coordinates' | 'wrap'>;
+    clusterOptions?: Omit<SuperclusterOptions, 'coordinates' | 'wrap' | 'elevation'>;
 };
 
 export type GeoJSONToTileOptions = GeoJSONVTOptions & {
@@ -247,7 +247,7 @@ export type GeoJSONVTInternalTileFeatureMultiPoint = {
     /**
      * With `elevation`, the elevation of each position of `geometry`.
      */
-    elevations?: Float64Array;
+    elevations?: Float32Array;
 }
 
 export type GeoJSONVTInternalTileFeatureNonPoint = {
@@ -258,7 +258,7 @@ export type GeoJSONVTInternalTileFeatureNonPoint = {
     /**
      * With `elevation`, the elevation of each position of each ring of `geometry`.
      */
-    elevations?: Float64Array[];
+    elevations?: Float32Array[];
 }
 export type GeoJSONVTInternalTileFeature = GeoJSONVTInternalTileFeaturePoint | GeoJSONVTInternalTileFeatureMultiPoint | GeoJSONVTInternalTileFeatureNonPoint;
 
@@ -392,4 +392,10 @@ export type SuperclusterOptions = {
      * @default true
      */
     wrap?: boolean;
+    /**
+     * Whether to keep the elevation of each point, see `elevation` in {@link GeoJSONVTOptions}. With `true`, every
+     * position `getTile` returns is `[x, y, elevation]`, and a cluster gets 0.
+     * @default false
+     */
+    elevation?: boolean;
 };

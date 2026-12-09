@@ -1,6 +1,6 @@
 
 import {simplify} from './simplify';
-import {createFeature, createPointFeature, toElevationIndex} from './feature';
+import {createElevations, createFeature, createPointFeature, toElevationIndex} from './feature';
 import {getWorldCoordinateHelper, type WorldCoordinateHelper} from './world-coordinate-helper';
 import type {GeoJSONVTInternalFeature, GeoJSONVTOptions, GeoJSONVTSourceCoords} from './definitions';
 
@@ -125,7 +125,7 @@ function convertGeometryCollection(features: GeoJSONVTInternalFeature[], geojson
 
 function convertMultiPointFeature(features: GeoJSONVTInternalFeature[], id: number | string | undefined, geom: GeoJSON.MultiPoint, worldCoordinateHelper: WorldCoordinateHelper, options: GeoJSONVTOptions, properties: GeoJSON.GeoJsonProperties) {
     const out = new Float64Array(geom.coordinates.length * 3);
-    const elevations = options.elevation ? new Float64Array(Math.ceil(out.length / 3)) : undefined;
+    const elevations = options.elevation ? createElevations(out) : undefined;
     for (let i = 0; i < geom.coordinates.length; i++) {
         out[i * 3] = worldCoordinateHelper.projectX(geom.coordinates[i][0]);
         out[i * 3 + 1] = worldCoordinateHelper.projectY(geom.coordinates[i][1]);
@@ -138,7 +138,7 @@ function convertLineStringFeature(features: GeoJSONVTInternalFeature[], id: numb
     if (!line.length) return;
 
     const out = new Float64Array(2 + line.length * 3);
-    const elevations = options.elevation ? new Float64Array(Math.ceil(out.length / 3)) : undefined;
+    const elevations = options.elevation ? createElevations(out) : undefined;
     convertRing(line, out, 0, tolerance, false, false, worldCoordinateHelper, elevations);
 
     const feature = createFeature(id, 'LineString', out, properties, elevations);
@@ -164,7 +164,7 @@ function convertRingsFeature(features: GeoJSONVTInternalFeature[], id: number | 
 
     const isPolygon = type !== 'MultiLineString';
     const out = new Float64Array(length);
-    const elevations = options.elevation ? new Float64Array(Math.ceil(out.length / 3)) : undefined;
+    const elevations = options.elevation ? createElevations(out) : undefined;
     let index = 0;
     for (const rings of groups) {
         let isOuter = true;

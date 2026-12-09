@@ -1,7 +1,8 @@
 import KDBush from 'kdbush';
 import {getWorldCoordinateHelper, type WorldCoordinateHelper} from './world-coordinate-helper';
 import {featureToGeoJSON} from './deconvert';
-import type {ClusterFeature, ClusterOrPointFeature, ClusterProperties, GeoJSONVTTileIndex, GeoJSONVTFeature, GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature, GeoJSONVTOptions, GeoJSONVTTile, SuperclusterOptions} from './definitions';
+import {createPointFeature, toElevationIndex, toPosition} from './feature';
+import type {ClusterFeature, ClusterOrPointFeature, ClusterProperties, GeoJSONVTTileIndex, GeoJSONVTFeature, GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature, GeoJSONVTOptions, GeoJSONVTPosition, GeoJSONVTTile, SuperclusterOptions} from './definitions';
 
 type ClusterFeatureInternal = GeoJSONVTInternalPointFeature & {
     tags: ClusterProperties;
@@ -33,7 +34,8 @@ export const defaultClusterOptions: Required<SuperclusterOptions> = {
     reduce: null,
     map: (props) => props as Record<string, unknown>,
     coordinates: 'lngLat',
-    wrap: true
+    wrap: true,
+    elevation: false
 };
 
 /**
@@ -117,7 +119,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
             }
 
             const positions = point.geometry.type === 'MultiPoint' ? point.geometry.coordinates : [point.geometry.coordinates];
-            for (const [lng, lat] of positions) {
+            for (const [lng, lat, elevation] of positions) {
                 const [x, y] = [this.worldCoordinateHelper.projectX(lng), this.worldCoordinateHelper.projectY(lat)];
                 if (!this.options.wrap && !isInWorld(x, y)) continue;
 
@@ -128,6 +130,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                     y,
                     tags: point.properties
                 };
+                if (this.options.elevation) feature.elevation = elevation || 0;
 
                 features.push(feature);
             }
@@ -157,7 +160,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                 const x = feature.geometry[i] + feature.worldOffset;
                 const y = feature.geometry[i + 1];
                 if (!this.isClustered(x, y)) continue;
-                points.push({id: feature.id, type: 'Point', x, y, tags: feature.tags});
+                points.push(createPointFeature(feature.id, x, y, feature.tags, feature.elevations?.[toElevationIndex(i)]));
             }
         }
 
@@ -179,7 +182,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
      * @param features 
      */
     updateIndex(features: GeoJSONVTInternalFeature[], _affected: GeoJSONVTInternalFeature[], options: GeoJSONVTOptions) {
-        this.options = createOptions({...options.clusterOptions, coordinates: this.options.coordinates, wrap: this.options.wrap});
+        this.options = createOptions({...options.clusterOptions, coordinates: this.options.coordinates, wrap: this.options.wrap, elevation: this.options.elevation});
         this.initialize(features);
     }
 
@@ -378,7 +381,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
      * @param x - Tile x coordinate.
      * @param y - Tile y coordinate.
      */
-    getTile(z: number, x: number, y: number): GeoJSONVTTile | null {
+    getTile(z: number, x: number, y: number): GeoJSONVTTile<GeoJSONVTPosition> | null {
         const tree = this.trees[this.limitZoom(z)];
         if (!tree) {
             return null;
@@ -392,7 +395,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
         const top = encode((y - p) / z2);
         const bottom = encode((y + 1 + p) / z2);
 
-        const tile: GeoJSONVTTile = {features: []};
+        const tile: GeoJSONVTTile<GeoJSONVTPosition> = {features: []};
 
         this.addTileFeatures(
             tree.range(encode((x - p) / z2), top, encode((x + 1 + p) / z2), bottom),
@@ -471,7 +474,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
         return true;
     }
 
-    private addTileFeatures(ids: number[], tree: KDBushWithData, x: number, y: number, z2: number, tile: GeoJSONVTTile): void {
+    private addTileFeatures(ids: number[], tree: KDBushWithData, x: number, y: number, z2: number, tile: GeoJSONVTTile<GeoJSONVTPosition>): void {
         const coords = tree.flatCoords;
         const data = tree.flatData;
         for (const i of ids) {
@@ -481,6 +484,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
             let tags: GeoJSON.GeoJsonProperties | ClusterProperties;
             let px: number;
             let py: number;
+            let elevation = 0;
             if (isCluster) {
                 tags = getClusterProperties(data, k, this.clusterProps);
                 px = decode(coords[i * 2]);
@@ -490,14 +494,16 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                 tags = p.tags;
                 px = p.x;
                 py = p.y;
+                elevation = p.elevation;
             }
 
-            const f: GeoJSONVTFeature = {
+            const f: GeoJSONVTFeature<GeoJSONVTPosition> = {
                 type: 1,
-                geometry: [[
+                geometry: [toPosition(
                     Math.round(this.options.extent * (px * z2 - x)),
-                    Math.round(this.options.extent * (py * z2 - y))
-                ]],
+                    Math.round(this.options.extent * (py * z2 - y)),
+                    this.options.elevation ? Math.fround(elevation) : undefined
+                )],
                 tags
             };
 

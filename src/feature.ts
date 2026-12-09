@@ -1,4 +1,4 @@
-import type { GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature, GeoJSONVTSourceCoords } from "./definitions";
+import type { GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature, GeoJSONVTPosition, GeoJSONVTSourceCoords } from "./definitions";
 
 type GeometryFeature = Exclude<GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature>;
 
@@ -54,6 +54,17 @@ export function isHole(size: number): boolean {
  */
 export function toElevationIndex(index: number): number {
     return Math.floor(index / 3);
+}
+
+/**
+ * An array for the elevations of `coords`, see {@link toElevationIndex}.
+ */
+export function createElevations(coords: GeoJSONVTSourceCoords): Float64Array {
+    return new Float64Array(Math.ceil(coords.length / 3));
+}
+
+export function toPosition(x: number, y: number, elevation?: number): GeoJSONVTPosition {
+    return elevation === undefined ? [x, y] : [x, y, elevation];
 }
 
 export function createPointFeature(id: number | string | undefined, x: number, y: number, tags: GeoJSON.GeoJsonProperties, elevation?: number): GeoJSONVTInternalPointFeature {
