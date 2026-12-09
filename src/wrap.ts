@@ -31,7 +31,7 @@ function shiftFeatureCoords(features: GeoJSONVTInternalFeature[], offset: number
 
     for (const feature of features) {
         if (feature.type === 'Point') {
-            newFeatures.push(createPointFeature(feature.id, feature.x + offset, feature.y, feature.tags));
+            newFeatures.push(createPointFeature(feature.id, feature.x + offset, feature.y, feature.tags, feature.elevation));
             continue;
         }
 

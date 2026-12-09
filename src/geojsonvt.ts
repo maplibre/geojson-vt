@@ -5,7 +5,7 @@ import {wrap} from './wrap';
 import {applySourceDiff, type GeoJSONVTSourceDiff} from './difference';
 import {ClusterTileIndex, defaultClusterOptions} from './cluster-tile-index';
 import {TileIndex} from './tile-index';
-import type {ClusterOrPointFeature, GeoJSONVTTileIndex, GeoJSONVTInternalFeature, GeoJSONVTOptions, GeoJSONVTTile} from './definitions';
+import type {ClusterOrPointFeature, GeoJSONVTTileIndex, GeoJSONVTInternalFeature, GeoJSONVTOptions, GeoJSONVTPositionOf, GeoJSONVTTile} from './definitions';
 
 export const defaultOptions: GeoJSONVTOptions = {
     maxZoom: 14,
@@ -22,13 +22,14 @@ export const defaultOptions: GeoJSONVTOptions = {
     clusterOptions: defaultClusterOptions,
     debug: 0,
     coordinates: 'lngLat',
-    wrap: true
+    wrap: true,
+    elevation: false
 };
 
 /**
  * Main class for creating and managing a vector tile index from GeoJSON data.
  */
-export class GeoJSONVT {
+export class GeoJSONVT<const O extends GeoJSONVTOptions = GeoJSONVTOptions> {
     private options: GeoJSONVTOptions;
     private worldCoordinateHelper: WorldCoordinateHelper;
     
@@ -37,8 +38,8 @@ export class GeoJSONVT {
     private tileIndex: GeoJSONVTTileIndex;
     private nextId: number;
 
-    constructor(data: GeoJSON.GeoJSON, options?: GeoJSONVTOptions) {
-        options = this.options = Object.assign({}, defaultOptions, options);
+    constructor(data: GeoJSON.GeoJSON, inputOptions?: O) {
+        const options = this.options = Object.assign({}, defaultOptions, inputOptions);
         this.worldCoordinateHelper = getWorldCoordinateHelper(options.coordinates);
 
         const debug = options.debug;
@@ -87,14 +88,14 @@ export class GeoJSONVT {
      * @param y - tile y coordinate
      * @returns the transformed tile or null if not found
      */
-    getTile(z: number | string, x: number | string, y: number | string): GeoJSONVTTile | null {
+    getTile(z: number | string, x: number | string, y: number | string): GeoJSONVTTile<GeoJSONVTPositionOf<O>> | null {
         z = +z;
         x = +x;
         y = +y;
 
         if (z < 0 || z > 24) return null;
 
-        return this.tileIndex.getTile(z, x, y);
+        return this.tileIndex.getTile(z, x, y) as GeoJSONVTTile<GeoJSONVTPositionOf<O>> | null;
     }
 
     /**

@@ -10,7 +10,7 @@ type GeometryFeature = Exclude<GeoJSONVTInternalFeature, GeoJSONVTInternalPointF
  * @param tags - the feature's properties
  * @returns the created feature
  */
-export function createFeature<T extends GeometryFeature["type"]>(id: number | string | undefined, type: T, geom: GeoJSONVTSourceCoords, tags: GeoJSON.GeoJsonProperties): Extract<GeometryFeature, {type: T}> {
+export function createFeature<T extends GeometryFeature["type"]>(id: number | string | undefined, type: T, geom: GeoJSONVTSourceCoords, tags: GeoJSON.GeoJsonProperties, elevations?: Float64Array): Extract<GeometryFeature, {type: T}> {
     const feature = {
         id: id == null ? null : id,
         type,
@@ -22,6 +22,7 @@ export function createFeature<T extends GeometryFeature["type"]>(id: number | st
         maxY: -Infinity,
         worldOffset: 0
     } as Extract<GeometryFeature, {type: T}>;
+    if (elevations) feature.elevations = elevations;
 
     if (type === 'MultiPoint') {
         calcBBox(feature, geom, 0, geom.length);
@@ -47,14 +48,25 @@ export function isHole(size: number): boolean {
     return size < 0 || Object.is(size, -0);
 }
 
-export function createPointFeature(id: number | string | undefined, x: number, y: number, tags: GeoJSON.GeoJsonProperties): GeoJSONVTInternalPointFeature {
-    return {
+/**
+ * Where the elevation of a position is in `elevations`, given where the position starts in the coordinates.
+ * Positions are three values apart or more, so each one gets an index of its own.
+ */
+export function toElevationIndex(index: number): number {
+    return Math.floor(index / 3);
+}
+
+export function createPointFeature(id: number | string | undefined, x: number, y: number, tags: GeoJSON.GeoJsonProperties, elevation?: number): GeoJSONVTInternalPointFeature {
+    const feature: GeoJSONVTInternalPointFeature = {
         id: id == null ? null : id,
         type: 'Point',
         x,
         y,
         tags
     };
+    if (elevation !== undefined) feature.elevation = elevation;
+
+    return feature;
 }
 
 export function getMinX(feature: GeoJSONVTInternalFeature): number {
