@@ -1,6 +1,6 @@
 import {mercatorWorldCoordinateHelper, type WorldCoordinateHelper} from './world-coordinate-helper';
 import type {GeoJSONVTInternalFeature, GeoJSONVTSourceCoords} from './definitions';
-import {isHole, toElevationIndex, toPosition} from './feature';
+import {isHole, toHeightIndex, toPosition} from './feature';
 
 /**
  * Converts internal source features back to GeoJSON format.
@@ -38,38 +38,38 @@ function geometryToGeoJSON(feature: GeoJSONVTInternalFeature, worldCoordinateHel
         case 'Point':
             return {
                 type: feature.type,
-                coordinates: toPosition(worldCoordinateHelper.unprojectX(feature.x), worldCoordinateHelper.unprojectY(feature.y), feature.elevation)
+                coordinates: toPosition(worldCoordinateHelper.unprojectX(feature.x), worldCoordinateHelper.unprojectY(feature.y), feature.height)
             };
         case 'MultiPoint':
             return {
                 type: feature.type,
-                coordinates: unprojectPoints(feature.geometry, feature.worldOffset, 0, feature.geometry.length, worldCoordinateHelper, feature.elevations)
+                coordinates: unprojectPoints(feature.geometry, feature.worldOffset, 0, feature.geometry.length, worldCoordinateHelper, feature.heights)
             };
         case 'LineString':
             return {
                 type: feature.type,
-                coordinates: unprojectRings(feature.geometry, feature.worldOffset, worldCoordinateHelper, feature.elevations)[0]
+                coordinates: unprojectRings(feature.geometry, feature.worldOffset, worldCoordinateHelper, feature.heights)[0]
             };
         case 'MultiLineString':
         case 'Polygon':
             return {
                 type: feature.type,
-                coordinates: unprojectRings(feature.geometry, feature.worldOffset, worldCoordinateHelper, feature.elevations)
+                coordinates: unprojectRings(feature.geometry, feature.worldOffset, worldCoordinateHelper, feature.heights)
             };
         case 'MultiPolygon':
             return {
                 type: feature.type,
-                coordinates: unprojectPolygons(feature.geometry, feature.worldOffset, worldCoordinateHelper, feature.elevations)
+                coordinates: unprojectPolygons(feature.geometry, feature.worldOffset, worldCoordinateHelper, feature.heights)
             };
     }
 }
 
-function unprojectRings(coords: GeoJSONVTSourceCoords, offset: number, worldCoordinateHelper: WorldCoordinateHelper, elevations?: Float64Array): GeoJSON.Position[][] {
+function unprojectRings(coords: GeoJSONVTSourceCoords, offset: number, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float64Array): GeoJSON.Position[][] {
     const rings: GeoJSON.Position[][] = [];
 
     for (let i = 0; i < coords.length;) {
         const ringEnd = i + 2 + coords[i] * 3;
-        rings.push(unprojectPoints(coords, offset, i + 2, ringEnd, worldCoordinateHelper, elevations));
+        rings.push(unprojectPoints(coords, offset, i + 2, ringEnd, worldCoordinateHelper, heights));
         i = ringEnd;
     }
 
@@ -79,12 +79,12 @@ function unprojectRings(coords: GeoJSONVTSourceCoords, offset: number, worldCoor
 /**
  * The rings in groups of one polygon each, where a ring with a negative size is a hole of the polygon before it.
  */
-function unprojectPolygons(coords: GeoJSONVTSourceCoords, offset: number, worldCoordinateHelper: WorldCoordinateHelper, elevations?: Float64Array): GeoJSON.Position[][][] {
+function unprojectPolygons(coords: GeoJSONVTSourceCoords, offset: number, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float64Array): GeoJSON.Position[][][] {
     const polygons: GeoJSON.Position[][][] = [];
 
     for (let i = 0; i < coords.length;) {
         const ringEnd = i + 2 + coords[i] * 3;
-        const ring = unprojectPoints(coords, offset, i + 2, ringEnd, worldCoordinateHelper, elevations);
+        const ring = unprojectPoints(coords, offset, i + 2, ringEnd, worldCoordinateHelper, heights);
         if (!isHole(coords[i + 1]) || !polygons.length) {
             polygons.push([ring]);
         } else {
@@ -99,11 +99,11 @@ function unprojectPolygons(coords: GeoJSONVTSourceCoords, offset: number, worldC
 /**
  * @param offset - what to add to every x of `coords`
  */
-function unprojectPoints(coords: GeoJSONVTSourceCoords, offset: number, start: number, end: number, worldCoordinateHelper: WorldCoordinateHelper, elevations?: Float64Array): GeoJSON.Position[] {
+function unprojectPoints(coords: GeoJSONVTSourceCoords, offset: number, start: number, end: number, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float64Array): GeoJSON.Position[] {
     const result: GeoJSON.Position[] = [];
 
     for (let i = start; i < end; i += 3) {
-        result.push(toPosition(worldCoordinateHelper.unprojectX(coords[i] + offset), worldCoordinateHelper.unprojectY(coords[i + 1]), elevations?.[toElevationIndex(i)]));
+        result.push(toPosition(worldCoordinateHelper.unprojectX(coords[i] + offset), worldCoordinateHelper.unprojectY(coords[i + 1]), heights?.[toHeightIndex(i)]));
     }
 
     return result;

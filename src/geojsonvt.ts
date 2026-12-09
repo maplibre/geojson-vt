@@ -23,7 +23,7 @@ export const defaultOptions: GeoJSONVTOptions = {
     debug: 0,
     coordinates: 'lngLat',
     wrap: true,
-    elevation: false
+    height: false
 };
 
 /**
@@ -76,7 +76,7 @@ export class GeoJSONVT<O extends GeoJSONVTOptions = GeoJSONVTOptions> {
     }
 
     private initializeIndex(features: GeoJSONVTInternalFeature[], options: GeoJSONVTOptions) {
-        this.tileIndex = options.cluster ? new ClusterTileIndex({...options.clusterOptions, coordinates: options.coordinates, wrap: options.wrap, elevation: options.elevation}) : new TileIndex(options);
+        this.tileIndex = options.cluster ? new ClusterTileIndex({...options.clusterOptions, coordinates: options.coordinates, wrap: options.wrap, height: options.height}) : new TileIndex(options);
         if (!features.length) return;
         this.tileIndex.initialize(features);
     }
@@ -160,7 +160,7 @@ export class GeoJSONVT<O extends GeoJSONVTOptions = GeoJSONVTOptions> {
     /**
      * Update supercluster options and regenerate the index - only available when `updateable` option is set to true.
      * @param cluster - whether to enable clustering
-     * @param clusterOptions - {@link SuperclusterOptions} without `coordinates`, `wrap` and `elevation`, which come from the index options
+     * @param clusterOptions - {@link SuperclusterOptions} without `coordinates`, `wrap` and `height`, which come from the index options
      */
     updateClusterOptions(cluster: boolean, clusterOptions: GeoJSONVTOptions['clusterOptions']) {
         if (!this.options.updateable) throw new Error('to update cluster options the `updateable` option must be set to true');

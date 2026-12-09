@@ -1,7 +1,7 @@
 import KDBush from 'kdbush';
 import {getWorldCoordinateHelper, type WorldCoordinateHelper} from './world-coordinate-helper';
 import {featureToGeoJSON} from './deconvert';
-import {createPointFeature, toElevationIndex, toPosition} from './feature';
+import {createPointFeature, toHeightIndex, toPosition} from './feature';
 import type {ClusterFeature, ClusterOrPointFeature, ClusterProperties, GeoJSONVTTileIndex, GeoJSONVTFeature, GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature, GeoJSONVTOptions, GeoJSONVTPosition, GeoJSONVTTile, SuperclusterOptions} from './definitions';
 
 type ClusterFeatureInternal = GeoJSONVTInternalPointFeature & {
@@ -35,7 +35,7 @@ export const defaultClusterOptions: Required<SuperclusterOptions> = {
     map: (props) => props as Record<string, unknown>,
     coordinates: 'lngLat',
     wrap: true,
-    elevation: false
+    height: false
 };
 
 /**
@@ -119,7 +119,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
             }
 
             const positions = point.geometry.type === 'MultiPoint' ? point.geometry.coordinates : [point.geometry.coordinates];
-            for (const [lng, lat, elevation] of positions) {
+            for (const [lng, lat, height] of positions) {
                 const [x, y] = [this.worldCoordinateHelper.projectX(lng), this.worldCoordinateHelper.projectY(lat)];
                 if (!this.options.wrap && !isInWorld(x, y)) continue;
 
@@ -130,7 +130,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                     y,
                     tags: point.properties
                 };
-                if (this.options.elevation) feature.elevation = elevation || 0;
+                if (this.options.height) feature.height = height || 0;
 
                 features.push(feature);
             }
@@ -160,7 +160,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                 const x = feature.geometry[i] + feature.worldOffset;
                 const y = feature.geometry[i + 1];
                 if (!this.isClustered(x, y)) continue;
-                points.push(createPointFeature(feature.id, x, y, feature.tags, feature.elevations?.[toElevationIndex(i)]));
+                points.push(createPointFeature(feature.id, x, y, feature.tags, feature.heights?.[toHeightIndex(i)]));
             }
         }
 
@@ -182,7 +182,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
      * @param features 
      */
     updateIndex(features: GeoJSONVTInternalFeature[], _affected: GeoJSONVTInternalFeature[], options: GeoJSONVTOptions) {
-        this.options = createOptions({...options.clusterOptions, coordinates: this.options.coordinates, wrap: this.options.wrap, elevation: this.options.elevation});
+        this.options = createOptions({...options.clusterOptions, coordinates: this.options.coordinates, wrap: this.options.wrap, height: this.options.height});
         this.initialize(features);
     }
 
@@ -484,7 +484,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
             let tags: GeoJSON.GeoJsonProperties | ClusterProperties;
             let px: number;
             let py: number;
-            let elevation = 0;
+            let height = 0;
             if (isCluster) {
                 tags = getClusterProperties(data, k, this.clusterProps);
                 px = decode(coords[i * 2]);
@@ -494,7 +494,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                 tags = p.tags;
                 px = p.x;
                 py = p.y;
-                elevation = p.elevation;
+                height = p.height;
             }
 
             const f: GeoJSONVTFeature<GeoJSONVTPosition> = {
@@ -502,7 +502,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                 geometry: [toPosition(
                     Math.round(this.options.extent * (px * z2 - x)),
                     Math.round(this.options.extent * (py * z2 - y)),
-                    this.options.elevation ? Math.fround(elevation) : undefined
+                    this.options.height ? Math.fround(height) : undefined
                 )],
                 tags
             };

@@ -1,5 +1,5 @@
 import type { GeoJSONVTInternalFeature, GeoJSONVTInternalLineStringFeature, GeoJSONVTInternalMultiLineStringFeature, GeoJSONVTInternalMultiPointFeature, GeoJSONVTInternalMultiPolygonFeature, GeoJSONVTInternalPointFeature, GeoJSONVTInternalPolygonFeature, GeoJSONVTInternalTile, GeoJSONVTInternalTileFeature, GeoJSONVTOptions, GeoJSONVTSourceCoords, GeoJSONVTTileCoords } from "./definitions";
-import { isHole, toElevationIndex } from "./feature";
+import { isHole, toHeightIndex } from "./feature";
 
 export const GEOJSONVT_CLIP_START = 'geojsonvt_clip_start';
 export const GEOJSONVT_CLIP_END = 'geojsonvt_clip_end';
@@ -100,7 +100,7 @@ function addPointTileFeature(tile: GeoJSONVTInternalTile, feature: GeoJSONVTInte
         x: project(feature.x, frame.tx, frame),
         y: project(feature.y, frame.ty, frame)
     };
-    if (feature.elevation !== undefined) tileFeature.elevation = Math.fround(feature.elevation);
+    if (feature.height !== undefined) tileFeature.height = Math.fround(feature.height);
     if (feature.id !== null) {
         tileFeature.id = feature.id;
     }
@@ -120,7 +120,7 @@ function addPointsTileFeature(tile: GeoJSONVTInternalTile, feature: GeoJSONVTInt
         tags: feature.tags || null,
         geometry: geometry
     };
-    if (feature.elevations) tileFeature.elevations = new Float32Array(feature.elevations);
+    if (feature.heights) tileFeature.heights = new Float32Array(feature.heights);
     if (feature.id !== null) {
         tileFeature.id = feature.id;
     }
@@ -131,10 +131,10 @@ function addRingsTileFeature(tile: GeoJSONVTInternalTile, feature: GeoJSONVTInte
     const isPolygon = feature.type === 'Polygon' || feature.type === 'MultiPolygon';
     const coords = feature.geometry;
     const geometry: GeoJSONVTTileCoords[] = [];
-    const elevations: Float32Array[] | undefined = feature.elevations ? [] : undefined;
+    const heights: Float32Array[] | undefined = feature.heights ? [] : undefined;
     for (let i = 0; i < coords.length;) {
         const ringEnd = i + 2 + coords[i] * 3;
-        addLine(geometry, coords, feature.worldOffset, i + 2, ringEnd, coords[i + 1], tile, tolerance, isPolygon, frame, feature.elevations, elevations);
+        addLine(geometry, coords, feature.worldOffset, i + 2, ringEnd, coords[i + 1], tile, tolerance, isPolygon, frame, feature.heights, heights);
         i = ringEnd;
     }
     if (!geometry.length) return;
@@ -151,7 +151,7 @@ function addRingsTileFeature(tile: GeoJSONVTInternalTile, feature: GeoJSONVTInte
         tags: tags,
         geometry: geometry
     }
-    if (elevations) tileFeature.elevations = elevations;
+    if (heights) tileFeature.heights = heights;
     if (feature.id !== null) {
         tileFeature.id = feature.id;
     }
@@ -162,10 +162,8 @@ function addRingsTileFeature(tile: GeoJSONVTInternalTile, feature: GeoJSONVTInte
  * Adds a ring to a tile feature, with the positions that matter on the zoom level of the tile.
  * @param offset - what to add to every x of `coords`
  * @param size - the size of the ring, which is negative for the hole of a polygon
- * @param elevations - the elevations of `coords`, when it has them
- * @param resultElevations - where the elevations of the ring go, alongside `result`
  */
-function addLine(result: GeoJSONVTTileCoords[], coords: GeoJSONVTSourceCoords, offset: number, first: number, ringEnd: number, size: number, tile: GeoJSONVTInternalTile, tolerance: number, isPolygon: boolean, frame: TileFrame, elevations?: Float64Array, resultElevations?: Float32Array[]) {
+function addLine(result: GeoJSONVTTileCoords[], coords: GeoJSONVTSourceCoords, offset: number, first: number, ringEnd: number, size: number, tile: GeoJSONVTInternalTile, tolerance: number, isPolygon: boolean, frame: TileFrame, heights?: Float64Array, resultHeights?: Float32Array[]) {
     const sqTolerance = tolerance * tolerance;
     const numPoints = (ringEnd - first) / 3;
 
@@ -192,39 +190,24 @@ function addLine(result: GeoJSONVTTileCoords[], coords: GeoJSONVTSourceCoords, o
 
     // an outer ring goes clockwise and a hole the other way
     const isReversed = isPolygon && (area > 0) === !isHole(size);
-    const ring = projectRing(coords, offset, first, ringEnd, tolerance, numKept, isReversed, frame);
+    const ringHeights = heights && new Float32Array(numKept);
+    const ring = projectRing(coords, offset, first, ringEnd, tolerance, numKept, isReversed, frame, frame.CoordArray, heights, ringHeights);
 
-    const isFlipped = isPolygon && isWindingFlipped(coords, offset, first, ringEnd, tolerance, isReversed, ring);
-    if (isFlipped) reverse(ring);
-
-    result.push(ring);
-    if (elevations) resultElevations.push(keepElevations(coords, elevations, first, ringEnd, tolerance, numKept, isReversed !== isFlipped));
-}
-
-/**
- * The elevations of the positions of a ring that `projectRing` keeps, last to first when the ring is reversed.
- */
-function keepElevations(coords: GeoJSONVTSourceCoords, elevations: Float64Array, first: number, ringEnd: number, tolerance: number, numKept: number, isReversed: boolean): Float32Array {
-    const sqTolerance = tolerance * tolerance;
-    const kept = new Float32Array(numKept);
-    let next = isReversed ? numKept - 1 : 0;
-
-    for (let i = first; i < ringEnd; i += 3) {
-        if (tolerance === 0 || coords[i + 2] > sqTolerance) {
-            kept[next] = elevations[toElevationIndex(i)];
-            next += isReversed ? -1 : 1;
-        }
+    if (isPolygon && isWindingFlipped(coords, offset, first, ringEnd, tolerance, isReversed, ring)) {
+        reverse(ring);
+        ringHeights?.reverse();
     }
 
-    return kept;
+    result.push(ring);
+    if (ringHeights) resultHeights.push(ringHeights);
 }
 
 /**
  * The positions of a ring that matter on the zoom level of the tile, as coordinates in the tile, last to first when
  * the ring is reversed. They go into a `Float64Array` when one of them doesn't fit the tile's array, which takes a
- * position far outside the tile.
+ * position far outside the tile. The heights of those positions go into `ringHeights`.
  */
-function projectRing(coords: GeoJSONVTSourceCoords, offset: number, first: number, ringEnd: number, tolerance: number, numKept: number, isReversed: boolean, frame: TileFrame, CoordArray = frame.CoordArray): GeoJSONVTTileCoords {
+function projectRing(coords: GeoJSONVTSourceCoords, offset: number, first: number, ringEnd: number, tolerance: number, numKept: number, isReversed: boolean, frame: TileFrame, CoordArray = frame.CoordArray, heights?: Float64Array, ringHeights?: Float32Array): GeoJSONVTTileCoords {
     const sqTolerance = tolerance * tolerance;
     const limit = CoordArray === Int16Array ? 0x7fff : 0x7fffffff;
     const ring = new CoordArray(numKept * 2);
@@ -235,10 +218,11 @@ function projectRing(coords: GeoJSONVTSourceCoords, offset: number, first: numbe
             const x = project(coords[i] + offset, frame.tx, frame);
             const y = project(coords[i + 1], frame.ty, frame);
             if (CoordArray !== Float64Array && !(Math.abs(x) <= limit && Math.abs(y) <= limit)) {
-                return projectRing(coords, offset, first, ringEnd, tolerance, numKept, isReversed, frame, Float64Array);
+                return projectRing(coords, offset, first, ringEnd, tolerance, numKept, isReversed, frame, Float64Array, heights, ringHeights);
             }
             ring[next] = x;
             ring[next + 1] = y;
+            if (ringHeights) ringHeights[next / 2] = heights[toHeightIndex(i)];
             next += isReversed ? -2 : 2;
         }
     }

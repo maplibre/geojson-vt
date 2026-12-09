@@ -10,7 +10,7 @@ type GeometryFeature = Exclude<GeoJSONVTInternalFeature, GeoJSONVTInternalPointF
  * @param tags - the feature's properties
  * @returns the created feature
  */
-export function createFeature<T extends GeometryFeature["type"]>(id: number | string | undefined, type: T, geom: GeoJSONVTSourceCoords, tags: GeoJSON.GeoJsonProperties, elevations?: Float64Array): Extract<GeometryFeature, {type: T}> {
+export function createFeature<T extends GeometryFeature["type"]>(id: number | string | undefined, type: T, geom: GeoJSONVTSourceCoords, tags: GeoJSON.GeoJsonProperties, heights?: Float64Array): Extract<GeometryFeature, {type: T}> {
     const feature = {
         id: id == null ? null : id,
         type,
@@ -22,7 +22,7 @@ export function createFeature<T extends GeometryFeature["type"]>(id: number | st
         maxY: -Infinity,
         worldOffset: 0
     } as Extract<GeometryFeature, {type: T}>;
-    if (elevations) feature.elevations = elevations;
+    if (heights) feature.heights = heights;
 
     if (type === 'MultiPoint') {
         calcBBox(feature, geom, 0, geom.length);
@@ -49,25 +49,25 @@ export function isHole(size: number): boolean {
 }
 
 /**
- * Where the elevation of a position is in `elevations`, given where the position starts in the coordinates.
+ * Where the height of a position is in `heights`, given where the position starts in the coordinates.
  * Positions are three values apart or more, so each one gets an index of its own.
  */
-export function toElevationIndex(index: number): number {
+export function toHeightIndex(index: number): number {
     return Math.floor(index / 3);
 }
 
 /**
- * An array for the elevations of `coords`, see {@link toElevationIndex}.
+ * An array for the heights of `coords`, see {@link toHeightIndex}.
  */
-export function createElevations(coords: GeoJSONVTSourceCoords): Float64Array {
+export function createHeights(coords: GeoJSONVTSourceCoords): Float64Array {
     return new Float64Array(Math.ceil(coords.length / 3));
 }
 
-export function toPosition(x: number, y: number, elevation?: number): GeoJSONVTPosition {
-    return elevation === undefined ? [x, y] : [x, y, elevation];
+export function toPosition(x: number, y: number, height?: number): GeoJSONVTPosition {
+    return height === undefined ? [x, y] : [x, y, height];
 }
 
-export function createPointFeature(id: number | string | undefined, x: number, y: number, tags: GeoJSON.GeoJsonProperties, elevation?: number): GeoJSONVTInternalPointFeature {
+export function createPointFeature(id: number | string | undefined, x: number, y: number, tags: GeoJSON.GeoJsonProperties, height?: number): GeoJSONVTInternalPointFeature {
     const feature: GeoJSONVTInternalPointFeature = {
         id: id == null ? null : id,
         type: 'Point',
@@ -75,7 +75,7 @@ export function createPointFeature(id: number | string | undefined, x: number, y
         y,
         tags
     };
-    if (elevation !== undefined) feature.elevation = elevation;
+    if (height !== undefined) feature.height = height;
 
     return feature;
 }

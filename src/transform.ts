@@ -3,7 +3,7 @@ import { toPosition } from "./feature";
 
 /**
  * Turns a stored tile, which keeps its coordinates in flat arrays, into the tile `getTile` returns,
- * with every position as an `[x, y]` pair, or `[x, y, elevation]` when the tile has elevations. The stored tile
+ * with every position as an `[x, y]` pair, or `[x, y, height]` when the tile has heights. The stored tile
  * stays as it is.
  * @param tile - the stored tile
  * @returns a new tile with the coordinates as positions
@@ -20,13 +20,13 @@ export function transformTile(tile: GeoJSONVTInternalTile): GeoJSONVTTile<GeoJSO
 function transformFeature(feature: GeoJSONVTInternalTileFeature): GeoJSONVTFeature<GeoJSONVTPosition> {
     let transformed: GeoJSONVTFeature<GeoJSONVTPosition>;
     if (feature.type === 4) {
-        transformed = {type: 1, tags: feature.tags, geometry: [toPosition(feature.x, feature.y, feature.elevation)]};
+        transformed = {type: 1, tags: feature.tags, geometry: [toPosition(feature.x, feature.y, feature.height)]};
     } else if (feature.type === 1) {
-        transformed = {type: 1, tags: feature.tags, geometry: toPositions(feature.geometry, feature.elevations)};
+        transformed = {type: 1, tags: feature.tags, geometry: toPositions(feature.geometry, feature.heights)};
     } else {
         const geometry: GeoJSONVTPosition[][] = [];
         for (let i = 0; i < feature.geometry.length; i++) {
-            geometry.push(toPositions(feature.geometry[i], feature.elevations?.[i]));
+            geometry.push(toPositions(feature.geometry[i], feature.heights?.[i]));
         }
         transformed = {type: feature.type, tags: feature.tags, geometry};
     }
@@ -37,10 +37,10 @@ function transformFeature(feature: GeoJSONVTInternalTileFeature): GeoJSONVTFeatu
     return transformed;
 }
 
-function toPositions(coords: GeoJSONVTTileCoords, elevations?: Float32Array): GeoJSONVTPosition[] {
+function toPositions(coords: GeoJSONVTTileCoords, heights?: Float32Array): GeoJSONVTPosition[] {
     const positions: GeoJSONVTPosition[] = [];
     for (let i = 0; i < coords.length; i += 2) {
-        positions.push(elevations ? [coords[i], coords[i + 1], elevations[i / 2]] : [coords[i], coords[i + 1]]);
+        positions.push(heights ? [coords[i], coords[i + 1], heights[i / 2]] : [coords[i], coords[i + 1]]);
     }
 
     return positions;
