@@ -424,6 +424,23 @@ test('clusters each position of a MultiPoint feature when clustering is on', () 
     ]);
 });
 
+test('leaves the id out of a clustered point that has none, as without clustering', () => {
+    const data = {
+        type: 'FeatureCollection' as const,
+        features: [
+            {type: 'Feature' as const, properties: {name: 'point'}, geometry: {type: 'Point' as const, coordinates: [20, 20]}},
+            {type: 'Feature' as const, properties: {name: 'multi'}, geometry: {type: 'MultiPoint' as const, coordinates: [[60, 20]]}}
+        ]
+    };
+
+    const index = new GeoJSONVT(data, {cluster: true});
+
+    expect(index.getTile(0, 0, 0).features).toEqual([
+        {type: 1, geometry: [[284, 227]], tags: {name: 'point'}},
+        {type: 1, geometry: [[341, 227]], tags: {name: 'multi'}}
+    ]);
+});
+
 test('counts each point once in the clusters at the antimeridian', () => {
     const data = {
         type: 'FeatureCollection' as const,
