@@ -5,7 +5,7 @@ import {wrap} from './wrap';
 import {applySourceDiff, type GeoJSONVTSourceDiff} from './difference';
 import {ClusterTileIndex, defaultClusterOptions} from './cluster-tile-index';
 import {TileIndex} from './tile-index';
-import type {ClusterOrPointFeature, GeoJSONVTTileIndex, GeoJSONVTInternalFeature, GeoJSONVTOptions, GeoJSONVTPositionOf, GeoJSONVTTile} from './definitions';
+import type {ClusterOrPointFeature, GeoJSONVTTileIndex, GeoJSONVTInternalFeature, GeoJSONVTOptions, GeoJSONVTPosition, GeoJSONVTPositionOf, GeoJSONVTTile} from './definitions';
 
 export const defaultOptions: GeoJSONVTOptions = {
     maxZoom: 14,
@@ -35,7 +35,7 @@ export class GeoJSONVT<O extends GeoJSONVTOptions = GeoJSONVTOptions> {
     
     private source?: GeoJSONVTInternalFeature[];
     private unlocated?: Map<string | number, GeoJSON.Feature>;
-    private tileIndex: GeoJSONVTTileIndex;
+    private tileIndex: GeoJSONVTTileIndex<GeoJSONVTPosition>;
     private nextId: number;
 
     constructor(data: GeoJSON.GeoJSON, inputOptions?: O) {

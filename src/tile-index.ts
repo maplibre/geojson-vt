@@ -4,7 +4,7 @@ import { getMaxX, getMaxY, getMinX, getMinY } from "./feature";
 import { transformTile } from "./transform";
 import type { GeoJSONVTInternalFeature, GeoJSONVTOptions, ClusterOrPointFeature, GeoJSONVTTileIndex, GeoJSONVTInternalTile, GeoJSONVTPosition, GeoJSONVTTile } from "./definitions";
 
-export class TileIndex implements GeoJSONVTTileIndex {
+export class TileIndex implements GeoJSONVTTileIndex<GeoJSONVTPosition> {
 
     private tileCoords: {z: number, x: number, y: number, id: number}[];
     private total: number = 0;

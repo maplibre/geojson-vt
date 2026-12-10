@@ -2,7 +2,7 @@ import KDBush from 'kdbush';
 import {getWorldCoordinateHelper, type WorldCoordinateHelper} from './world-coordinate-helper';
 import {featureToGeoJSON} from './deconvert';
 import {createPointFeature, toHeightIndex, toPosition} from './feature';
-import type {ClusterFeature, ClusterOrPointFeature, ClusterProperties, GeoJSONVTTileIndex, GeoJSONVTFeature, GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature, GeoJSONVTOptions, GeoJSONVTPosition, GeoJSONVTTile, SuperclusterOptions} from './definitions';
+import type {ClusterFeature, ClusterOrPointFeature, ClusterProperties, GeoJSONVTTileIndex, GeoJSONVTFeature, GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature, GeoJSONVTOptions, GeoJSONVTPosition, GeoJSONVTPositionOf, GeoJSONVTTile, SuperclusterOptions} from './definitions';
 
 type ClusterFeatureInternal = GeoJSONVTInternalPointFeature & {
     tags: ClusterProperties;
@@ -82,7 +82,7 @@ const OFFSET_PROP = 4;
 /**
  * This class allow clustering of geojson points.
  */
-export class ClusterTileIndex implements GeoJSONVTTileIndex {
+export class ClusterTileIndex<O extends SuperclusterOptions = SuperclusterOptions> implements GeoJSONVTTileIndex<GeoJSONVTPositionOf<O>> {
     options: Required<SuperclusterOptions>;
     /**
      * @internal
@@ -95,7 +95,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
     points: GeoJSONVTInternalPointFeature[];
     private worldCoordinateHelper: WorldCoordinateHelper;
 
-    constructor(options?: SuperclusterOptions) {
+    constructor(options?: O) {
         this.options = createOptions(options);
         this.worldCoordinateHelper = getWorldCoordinateHelper(this.options.coordinates);
         this.trees = new Array(this.options.maxZoom + 1);
@@ -381,7 +381,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
      * @param x - Tile x coordinate.
      * @param y - Tile y coordinate.
      */
-    getTile(z: number, x: number, y: number): GeoJSONVTTile<GeoJSONVTPosition> | null {
+    getTile(z: number, x: number, y: number): GeoJSONVTTile<GeoJSONVTPositionOf<O>> | null {
         const tree = this.trees[this.limitZoom(z)];
         if (!tree) {
             return null;
@@ -412,7 +412,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                 tree, -1, y, z2, tile);
         }
 
-        return tile;
+        return tile as GeoJSONVTTile<GeoJSONVTPositionOf<O>>;
     }
 
     /**

@@ -305,7 +305,7 @@ export type GeoJSONVTTile<P extends GeoJSONVTPosition = [number, number]> = {
     features: GeoJSONVTFeature<P>[];
 }
 
-export interface GeoJSONVTTileIndex {
+export interface GeoJSONVTTileIndex<P extends GeoJSONVTPosition = [number, number]> {
     /** @internal */
     initialize(features: GeoJSONVTInternalFeature[]): void;
     /** @internal */
@@ -313,7 +313,7 @@ export interface GeoJSONVTTileIndex {
     getClusterExpansionZoom(clusterId: number): number | null;
     getChildren(clusterId: number): ClusterOrPointFeature[] | null;
     getLeaves(clusterId: number, limit?: number, offset?: number): GeoJSON.Feature<GeoJSON.Point>[] | null
-    getTile(z: number, x: number, y: number): GeoJSONVTTile<GeoJSONVTPosition> | null
+    getTile(z: number, x: number, y: number): GeoJSONVTTile<P> | null
 }
 
 export type SuperclusterOptions = {
