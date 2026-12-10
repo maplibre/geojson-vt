@@ -130,7 +130,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                     y,
                     tags: point.properties
                 };
-                if (this.options.height) feature.height = height || 0;
+                if (this.options.height) feature.height = Math.fround(height || 0);
 
                 features.push(feature);
             }
@@ -502,7 +502,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                 geometry: [toPosition(
                     Math.round(this.options.extent * (px * z2 - x)),
                     Math.round(this.options.extent * (py * z2 - y)),
-                    this.options.height ? Math.fround(height) : undefined
+                    this.options.height ? height : undefined
                 )],
                 tags
             };

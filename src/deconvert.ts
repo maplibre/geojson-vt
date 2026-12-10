@@ -64,7 +64,7 @@ function geometryToGeoJSON(feature: GeoJSONVTInternalFeature, worldCoordinateHel
     }
 }
 
-function unprojectRings(coords: GeoJSONVTSourceCoords, offset: number, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float64Array): GeoJSON.Position[][] {
+function unprojectRings(coords: GeoJSONVTSourceCoords, offset: number, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float32Array): GeoJSON.Position[][] {
     const rings: GeoJSON.Position[][] = [];
 
     for (let i = 0; i < coords.length;) {
@@ -79,7 +79,7 @@ function unprojectRings(coords: GeoJSONVTSourceCoords, offset: number, worldCoor
 /**
  * The rings in groups of one polygon each, where a ring with a negative size is a hole of the polygon before it.
  */
-function unprojectPolygons(coords: GeoJSONVTSourceCoords, offset: number, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float64Array): GeoJSON.Position[][][] {
+function unprojectPolygons(coords: GeoJSONVTSourceCoords, offset: number, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float32Array): GeoJSON.Position[][][] {
     const polygons: GeoJSON.Position[][][] = [];
 
     for (let i = 0; i < coords.length;) {
@@ -99,7 +99,7 @@ function unprojectPolygons(coords: GeoJSONVTSourceCoords, offset: number, worldC
 /**
  * @param offset - what to add to every x of `coords`
  */
-function unprojectPoints(coords: GeoJSONVTSourceCoords, offset: number, start: number, end: number, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float64Array): GeoJSON.Position[] {
+function unprojectPoints(coords: GeoJSONVTSourceCoords, offset: number, start: number, end: number, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float32Array): GeoJSON.Position[] {
     const result: GeoJSON.Position[] = [];
 
     for (let i = start; i < end; i += 3) {

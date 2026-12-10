@@ -10,7 +10,7 @@ type GeometryFeature = Exclude<GeoJSONVTInternalFeature, GeoJSONVTInternalPointF
  * @param tags - the feature's properties
  * @returns the created feature
  */
-export function createFeature<T extends GeometryFeature["type"]>(id: number | string | undefined, type: T, geom: GeoJSONVTSourceCoords, tags: GeoJSON.GeoJsonProperties, heights?: Float64Array): Extract<GeometryFeature, {type: T}> {
+export function createFeature<T extends GeometryFeature["type"]>(id: number | string | undefined, type: T, geom: GeoJSONVTSourceCoords, tags: GeoJSON.GeoJsonProperties, heights?: Float32Array): Extract<GeometryFeature, {type: T}> {
     const feature = {
         id: id == null ? null : id,
         type,
@@ -59,8 +59,8 @@ export function toHeightIndex(index: number): number {
 /**
  * An array for the heights of `coords`, see {@link toHeightIndex}.
  */
-export function createHeights(coords: GeoJSONVTSourceCoords): Float64Array {
-    return new Float64Array(Math.ceil(coords.length / 3));
+export function createHeights(coords: GeoJSONVTSourceCoords): Float32Array {
+    return new Float32Array(Math.ceil(coords.length / 3));
 }
 
 export function toPosition(x: number, y: number, height?: number): GeoJSONVTPosition {
@@ -75,7 +75,7 @@ export function createPointFeature(id: number | string | undefined, x: number, y
         y,
         tags
     };
-    if (height !== undefined) feature.height = height;
+    if (height !== undefined) feature.height = Math.fround(height);
 
     return feature;
 }

@@ -192,7 +192,7 @@ function toHoleSize(size: number): number {
  * Writes a ring and the two values before it, see {@link GeoJSONVTSourceCoords}.
  * @returns where the next ring starts
  */
-function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index: number, tolerance: number, isPolygon: boolean, isOuter: boolean, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float64Array): number {
+function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index: number, tolerance: number, isPolygon: boolean, isOuter: boolean, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float32Array): number {
     const first = index + 2;
     let x0, y0;
     let size = 0;

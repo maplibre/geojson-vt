@@ -234,7 +234,7 @@ function countClippedRing(geom: GeoJSONVTSourceCoords, offset: number, first: nu
  * @param metricsOf - the line whose metrics to track, which adds where each part starts and ends to `metrics`
  * @returns where the next ring starts in `out`
  */
-function clipRing(geom: GeoJSONVTSourceCoords, offset: number, first: number, ringEnd: number, size: number, out: GeoJSONVTSourceCoords, next: number, start: number, end: number, axis: AxisType, isPolygon: boolean, metricsOf: GeoJSONVTInternalLineStringFeature | null, metrics: number[], heights?: Float64Array, outHeights?: Float64Array): number {
+function clipRing(geom: GeoJSONVTSourceCoords, offset: number, first: number, ringEnd: number, size: number, out: GeoJSONVTSourceCoords, next: number, start: number, end: number, axis: AxisType, isPolygon: boolean, metricsOf: GeoJSONVTInternalLineStringFeature | null, metrics: number[], heights?: Float32Array, outHeights?: Float32Array): number {
     let header = next;
     out[next + 1] = size;
     next += 2;
@@ -344,7 +344,7 @@ function clipRing(geom: GeoJSONVTSourceCoords, offset: number, first: number, ri
  * @param segmentStart - where the segment starts in the coordinates `heights` belongs to
  * @returns how far along the segment that is, from 0 to 1
  */
-function intersect(out: GeoJSONVTSourceCoords, next: number, ax: number, ay: number, bx: number, by: number, k: number, axis: AxisType, segmentStart: number, heights?: Float64Array, outHeights?: Float64Array): number {
+function intersect(out: GeoJSONVTSourceCoords, next: number, ax: number, ay: number, bx: number, by: number, k: number, axis: AxisType, segmentStart: number, heights?: Float32Array, outHeights?: Float32Array): number {
     let t;
     if (axis === AxisType.X) {
         t = (k - ax) / (bx - ax);

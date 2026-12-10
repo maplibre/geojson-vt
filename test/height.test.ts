@@ -115,7 +115,7 @@ test('returns the height of a clustered point, and 0 for a cluster', () => {
     expect(getGeometries(index, 0, 0, 0)).toEqual([[[128, 128, 0]], [[384, 384, 30]]]);
 });
 
-test('holds the heights of a tile as 32-bit floats, and the ones of the data as they are', () => {
+test('holds heights as 32-bit floats', () => {
     const index = new GeoJSONVT({type: 'GeometryCollection', geometries: [
         {type: 'Point', coordinates: [0.5, 0.5, 0.1]},
         {type: 'MultiPoint', coordinates: [[0.25, 0.25, 0.1], [0.75, 0.75, 0.1]]},
@@ -128,7 +128,7 @@ test('holds the heights of a tile as 32-bit floats, and the ones of the data as 
         [[1024, 1024, rounded], [3072, 3072, rounded]],
         [[[1024, 2048, rounded], [3072, 2048, rounded]]]
     ]);
-    expect((index.getData() as GeoJSON.FeatureCollection).features[2].geometry).toEqual({type: 'LineString', coordinates: [[0.25, 0.5, 0.1], [0.75, 0.5, 0.1]]});
+    expect((index.getData() as GeoJSON.FeatureCollection).features[2].geometry).toEqual({type: 'LineString', coordinates: [[0.25, 0.5, rounded], [0.75, 0.5, rounded]]});
 });
 
 test('getData returns the heights, after an update too', () => {
