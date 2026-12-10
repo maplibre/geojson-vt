@@ -82,7 +82,7 @@ const OFFSET_PROP = 4;
 /**
  * This class allow clustering of geojson points.
  */
-export class ClusterTileIndex<O extends SuperclusterOptions = SuperclusterOptions> implements GeoJSONVTTileIndex<GeoJSONVTPositionOf<O>> {
+export class ClusterTileIndex<TOptions extends SuperclusterOptions = SuperclusterOptions> implements GeoJSONVTTileIndex<GeoJSONVTPositionOf<TOptions>> {
     options: Required<SuperclusterOptions>;
     /**
      * @internal
@@ -95,7 +95,7 @@ export class ClusterTileIndex<O extends SuperclusterOptions = SuperclusterOption
     points: GeoJSONVTInternalPointFeature[];
     private worldCoordinateHelper: WorldCoordinateHelper;
 
-    constructor(options?: O) {
+    constructor(options?: TOptions) {
         this.options = createOptions(options);
         this.worldCoordinateHelper = getWorldCoordinateHelper(this.options.coordinates);
         this.trees = new Array(this.options.maxZoom + 1);
@@ -372,7 +372,7 @@ export class ClusterTileIndex<O extends SuperclusterOptions = SuperclusterOption
      * @param x - Tile x coordinate.
      * @param y - Tile y coordinate.
      */
-    getTile(z: number, x: number, y: number): GeoJSONVTTile<GeoJSONVTPositionOf<O>> | null {
+    getTile(z: number, x: number, y: number): GeoJSONVTTile<GeoJSONVTPositionOf<TOptions>> | null {
         const tree = this.trees[this.limitZoom(z)];
         if (!tree) {
             return null;
@@ -403,7 +403,7 @@ export class ClusterTileIndex<O extends SuperclusterOptions = SuperclusterOption
                 tree, -1, y, z2, tile);
         }
 
-        return tile as GeoJSONVTTile<GeoJSONVTPositionOf<O>>;
+        return tile as GeoJSONVTTile<GeoJSONVTPositionOf<TOptions>>;
     }
 
     /**
