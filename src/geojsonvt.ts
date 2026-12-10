@@ -29,7 +29,7 @@ export const defaultOptions: GeoJSONVTOptions = {
 /**
  * Main class for creating and managing a vector tile index from GeoJSON data.
  */
-export class GeoJSONVT<O extends GeoJSONVTOptions = GeoJSONVTOptions> {
+export class GeoJSONVT<TOptions extends GeoJSONVTOptions = GeoJSONVTOptions> {
     private options: GeoJSONVTOptions;
     private worldCoordinateHelper: WorldCoordinateHelper;
     
@@ -38,7 +38,7 @@ export class GeoJSONVT<O extends GeoJSONVTOptions = GeoJSONVTOptions> {
     private tileIndex: GeoJSONVTTileIndex<GeoJSONVTPosition>;
     private nextId: number;
 
-    constructor(data: GeoJSON.GeoJSON, inputOptions?: O) {
+    constructor(data: GeoJSON.GeoJSON, inputOptions?: TOptions) {
         const options = this.options = Object.assign({}, defaultOptions, inputOptions);
         this.worldCoordinateHelper = getWorldCoordinateHelper(options.coordinates);
 
@@ -88,14 +88,14 @@ export class GeoJSONVT<O extends GeoJSONVTOptions = GeoJSONVTOptions> {
      * @param y - tile y coordinate
      * @returns the transformed tile or null if not found
      */
-    getTile(z: number | string, x: number | string, y: number | string): GeoJSONVTTile<GeoJSONVTPositionOf<O>> | null {
+    getTile(z: number | string, x: number | string, y: number | string): GeoJSONVTTile<GeoJSONVTPositionOf<TOptions>> | null {
         z = +z;
         x = +x;
         y = +y;
 
         if (z < 0 || z > 24) return null;
 
-        return this.tileIndex.getTile(z, x, y) as GeoJSONVTTile<GeoJSONVTPositionOf<O>> | null;
+        return this.tileIndex.getTile(z, x, y) as GeoJSONVTTile<GeoJSONVTPositionOf<TOptions>> | null;
     }
 
     /**

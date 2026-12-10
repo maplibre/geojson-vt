@@ -39,7 +39,7 @@ import type {GeoJSONToTileOptions, GeoJSONVTPositionOf, GeoJSONVTTile} from './d
  * @returns The generated tile with geometries in tile coordinates, or null if no features
  */
 
-export function geoJSONToTile<O extends GeoJSONToTileOptions = GeoJSONToTileOptions>(data: GeoJSON.GeoJSON, z: number, x: number, y: number, inputOptions?: O): GeoJSONVTTile<GeoJSONVTPositionOf<O>> {
+export function geoJSONToTile<TOptions extends GeoJSONToTileOptions = GeoJSONToTileOptions>(data: GeoJSON.GeoJSON, z: number, x: number, y: number, inputOptions?: TOptions): GeoJSONVTTile<GeoJSONVTPositionOf<TOptions>> {
     const options: GeoJSONToTileOptions = {...defaultOptions, wrap: false, ...inputOptions};
     const {wrap: shouldWrap, clip: shouldClip = false} = options;
 
@@ -54,5 +54,5 @@ export function geoJSONToTile<O extends GeoJSONToTileOptions = GeoJSONToTileOpti
         features = clip(left || [], pow2, (y - buffer), (y + 1 + buffer), AxisType.Y, -1, 2, options);
     }
 
-    return transformTile(createTile(features ?? [], z, x, y, options, Float64Array)) as GeoJSONVTTile<GeoJSONVTPositionOf<O>>;
+    return transformTile(createTile(features ?? [], z, x, y, options, Float64Array)) as GeoJSONVTTile<GeoJSONVTPositionOf<TOptions>>;
 }

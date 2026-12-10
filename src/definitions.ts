@@ -277,7 +277,7 @@ export type GeoJSONVTPosition = [number, number] | [number, number, number];
  * The positions that tiles made with the options `O` have. They have a height when `height` is `true`
  * where the options are written out. Options whose `height` is only known to be a boolean give `[x, y]`.
  */
-export type GeoJSONVTPositionOf<O> = O extends {height: true} ? [number, number, number] : [number, number];
+export type GeoJSONVTPositionOf<TOptions> = TOptions extends {height: true} ? [number, number, number] : [number, number];
 
 export type GeoJSONVTFeaturePoint<P extends GeoJSONVTPosition = [number, number]> = {
     id? : number | string | undefined;
