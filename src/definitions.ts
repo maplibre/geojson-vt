@@ -78,7 +78,7 @@ export type GeoJSONVTOptions = {
      */
     wrap?: boolean;
     /**
-     * Whether to keep the height of each position, which is the third value of a GeoJSON position, in meters.
+     * Whether to keep the height of each position, which is the third value of a GeoJSON position.
      * With `true`, every position `getTile` returns is `[x, y, height]`, and `getData` returns the heights too.
      * A position without a height gets 0, and so does a cluster. Where a line is cut at the edge of a tile, the
      * height is interpolated. Simplification only looks at x and y. Heights are held as 32-bit floats.
