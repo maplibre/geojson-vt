@@ -123,16 +123,7 @@ export class ClusterTileIndex<O extends SuperclusterOptions = SuperclusterOption
                 const [x, y] = [this.worldCoordinateHelper.projectX(lng), this.worldCoordinateHelper.projectY(lat)];
                 if (!this.options.wrap && !isInWorld(x, y)) continue;
 
-                const feature: GeoJSONVTInternalPointFeature = {
-                    id: point.id,
-                    type: 'Point',
-                    x,
-                    y,
-                    tags: point.properties
-                };
-                if (this.options.height) feature.height = Math.fround(height || 0);
-
-                features.push(feature);
+                features.push(createPointFeature(point.id, x, y, point.properties, this.options.height ? height || 0 : undefined));
             }
         }
         
@@ -484,7 +475,7 @@ export class ClusterTileIndex<O extends SuperclusterOptions = SuperclusterOption
             let tags: GeoJSON.GeoJsonProperties | ClusterProperties;
             let px: number;
             let py: number;
-            let height = 0;
+            let height = this.options.height ? 0 : undefined;
             if (isCluster) {
                 tags = getClusterProperties(data, k, this.clusterProps);
                 px = decode(coords[i * 2]);
@@ -502,7 +493,7 @@ export class ClusterTileIndex<O extends SuperclusterOptions = SuperclusterOption
                 geometry: [toPosition(
                     Math.round(this.options.extent * (px * z2 - x)),
                     Math.round(this.options.extent * (py * z2 - y)),
-                    this.options.height ? height : undefined
+                    height
                 )],
                 tags
             };

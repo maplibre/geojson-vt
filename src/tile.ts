@@ -191,7 +191,7 @@ function addLine(result: GeoJSONVTTileCoords[], coords: GeoJSONVTSourceCoords, o
     // an outer ring goes clockwise and a hole the other way
     const isReversed = isPolygon && (area > 0) === !isHole(size);
     const ringHeights = heights && new Float32Array(numKept);
-    const ring = projectRing(coords, offset, first, ringEnd, tolerance, numKept, isReversed, frame, frame.CoordArray, heights, ringHeights);
+    const ring = projectRing(coords, offset, first, ringEnd, tolerance, numKept, isReversed, frame, heights, ringHeights);
 
     if (isPolygon && isWindingFlipped(coords, offset, first, ringEnd, tolerance, isReversed, ring)) {
         reverse(ring);
@@ -209,7 +209,7 @@ function addLine(result: GeoJSONVTTileCoords[], coords: GeoJSONVTSourceCoords, o
  * @param heights - the heights of `coords`, when it has them
  * @param ringHeights - where the heights of the positions of the ring go
  */
-function projectRing(coords: GeoJSONVTSourceCoords, offset: number, first: number, ringEnd: number, tolerance: number, numKept: number, isReversed: boolean, frame: TileFrame, CoordArray = frame.CoordArray, heights?: Float32Array, ringHeights?: Float32Array): GeoJSONVTTileCoords {
+function projectRing(coords: GeoJSONVTSourceCoords, offset: number, first: number, ringEnd: number, tolerance: number, numKept: number, isReversed: boolean, frame: TileFrame, heights?: Float32Array, ringHeights?: Float32Array, CoordArray = frame.CoordArray): GeoJSONVTTileCoords {
     const sqTolerance = tolerance * tolerance;
     const limit = CoordArray === Int16Array ? 0x7fff : 0x7fffffff;
     const ring = new CoordArray(numKept * 2);
@@ -220,7 +220,7 @@ function projectRing(coords: GeoJSONVTSourceCoords, offset: number, first: numbe
             const x = project(coords[i] + offset, frame.tx, frame);
             const y = project(coords[i + 1], frame.ty, frame);
             if (CoordArray !== Float64Array && !(Math.abs(x) <= limit && Math.abs(y) <= limit)) {
-                return projectRing(coords, offset, first, ringEnd, tolerance, numKept, isReversed, frame, Float64Array, heights, ringHeights);
+                return projectRing(coords, offset, first, ringEnd, tolerance, numKept, isReversed, frame, heights, ringHeights, Float64Array);
             }
             ring[next] = x;
             ring[next + 1] = y;

@@ -24,11 +24,7 @@ function transformFeature(feature: GeoJSONVTInternalTileFeature): GeoJSONVTFeatu
     } else if (feature.type === 1) {
         transformed = {type: 1, tags: feature.tags, geometry: toPositions(feature.geometry, feature.heights)};
     } else {
-        const geometry: GeoJSONVTPosition[][] = [];
-        for (let i = 0; i < feature.geometry.length; i++) {
-            geometry.push(toPositions(feature.geometry[i], feature.heights?.[i]));
-        }
-        transformed = {type: feature.type, tags: feature.tags, geometry};
+        transformed = {type: feature.type, tags: feature.tags, geometry: feature.geometry.map((ring, i) => toPositions(ring, feature.heights?.[i]))};
     }
     if (feature.id !== undefined) {
         transformed.id = feature.id;

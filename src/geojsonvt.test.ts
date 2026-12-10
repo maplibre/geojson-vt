@@ -639,6 +639,8 @@ test('getData returns the heights, after an update too', () => {
     const point: GeoJSON.Feature = {type: 'Feature', id: 'point', properties: {}, geometry: {type: 'Point', coordinates: [0.5, 0.5, 20]}};
     const index = new GeoJSONVT({type: 'FeatureCollection', features: [line, point]}, {coordinates: 'unitSquare', wrap: false, height: true, updateable: true});
 
+    expect((index.getData() as GeoJSON.FeatureCollection).features[1].geometry).toEqual(point.geometry);
+
     index.updateData({update: [{id: 'point', newGeometry: {type: 'MultiPoint', coordinates: [[0.5, 0.5, 30]]}}]});
 
     expect((index.getData() as GeoJSON.FeatureCollection).features.map(feature => feature.geometry)).toEqual([
