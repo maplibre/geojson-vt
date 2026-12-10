@@ -14,7 +14,7 @@ function ring(points: number[], size = 0): Float64Array {
 }
 
 /**
- * The rings of a feature, each as its `x, y, z` values.
+ * The rings of a feature, each as its flat values, three for a position, see `GeoJSONVTSourceCoords`.
  */
 function rings(feature: GeoJSONVTInternalFeature): number[][] {
     const geometry = (feature as GeoJSONVTInternalLineStringFeature).geometry;
