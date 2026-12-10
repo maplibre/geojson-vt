@@ -1,6 +1,6 @@
 ## main
 ### ✨ Features and improvements
-- Add an `height` option that keeps the height of each position through tiling ([#279](https://github.com/maplibre/geojson-vt/issues/279))
+- Add a `height` option that keeps the height of each position through tiling ([#279](https://github.com/maplibre/geojson-vt/issues/279)) (by [@lucaswoj](https://github.com/lucaswoj))
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes

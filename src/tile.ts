@@ -205,7 +205,9 @@ function addLine(result: GeoJSONVTTileCoords[], coords: GeoJSONVTSourceCoords, o
 /**
  * The positions of a ring that matter on the zoom level of the tile, as coordinates in the tile, last to first when
  * the ring is reversed. They go into a `Float64Array` when one of them doesn't fit the tile's array, which takes a
- * position far outside the tile. The heights of those positions go into `ringHeights`.
+ * position far outside the tile.
+ * @param heights - the heights of `coords`, when it has them
+ * @param ringHeights - where the heights of the positions of the ring go
  */
 function projectRing(coords: GeoJSONVTSourceCoords, offset: number, first: number, ringEnd: number, tolerance: number, numKept: number, isReversed: boolean, frame: TileFrame, CoordArray = frame.CoordArray, heights?: Float32Array, ringHeights?: Float32Array): GeoJSONVTTileCoords {
     const sqTolerance = tolerance * tolerance;
