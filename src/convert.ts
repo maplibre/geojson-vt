@@ -1,6 +1,6 @@
 
 import {simplify} from './simplify';
-import {createFeature, createPointFeature} from './feature';
+import {createHeights, createFeature, createPointFeature, toHeightIndex} from './feature';
 import {getWorldCoordinateHelper, type WorldCoordinateHelper} from './world-coordinate-helper';
 import type {GeoJSONVTInternalFeature, GeoJSONVTOptions, GeoJSONVTSourceCoords} from './definitions';
 
@@ -67,11 +67,11 @@ function featureToInternal(features: GeoJSONVTInternalFeature[], geojson: GeoJSO
 
     switch (geojson.geometry.type) {
         case 'Point':
-            features.push(createPointFeature(id, worldCoordinateHelper.projectX(geojson.geometry.coordinates[0]), worldCoordinateHelper.projectY(geojson.geometry.coordinates[1]), geojson.properties));
+            features.push(createPointFeature(id, worldCoordinateHelper.projectX(geojson.geometry.coordinates[0]), worldCoordinateHelper.projectY(geojson.geometry.coordinates[1]), geojson.properties, options.height ? geojson.geometry.coordinates[2] || 0 : undefined));
             return;
 
         case 'MultiPoint':
-            convertMultiPointFeature(features, id, geojson.geometry, worldCoordinateHelper, geojson.properties);
+            convertMultiPointFeature(features, id, geojson.geometry, worldCoordinateHelper, options, geojson.properties);
             return;
 
         case 'LineString':
@@ -86,15 +86,15 @@ function featureToInternal(features: GeoJSONVTInternalFeature[], geojson: GeoJSO
                 }
                 return;
             }
-            convertRingsFeature(features, id, 'MultiLineString', [geojson.geometry.coordinates], tolerance, worldCoordinateHelper, geojson.properties);
+            convertRingsFeature(features, id, 'MultiLineString', [geojson.geometry.coordinates], tolerance, worldCoordinateHelper, options, geojson.properties);
             return;
 
         case 'Polygon':
-            convertRingsFeature(features, id, 'Polygon', [geojson.geometry.coordinates], tolerance, worldCoordinateHelper, geojson.properties);
+            convertRingsFeature(features, id, 'Polygon', [geojson.geometry.coordinates], tolerance, worldCoordinateHelper, options, geojson.properties);
             return;
 
         case 'MultiPolygon':
-            convertRingsFeature(features, id, 'MultiPolygon', geojson.geometry.coordinates, tolerance, worldCoordinateHelper, geojson.properties);
+            convertRingsFeature(features, id, 'MultiPolygon', geojson.geometry.coordinates, tolerance, worldCoordinateHelper, options, geojson.properties);
             return;
 
         default:
@@ -123,22 +123,25 @@ function convertGeometryCollection(features: GeoJSONVTInternalFeature[], geojson
     }
 }
 
-function convertMultiPointFeature(features: GeoJSONVTInternalFeature[], id: number | string | undefined, geom: GeoJSON.MultiPoint, worldCoordinateHelper: WorldCoordinateHelper, properties: GeoJSON.GeoJsonProperties) {
+function convertMultiPointFeature(features: GeoJSONVTInternalFeature[], id: number | string | undefined, geom: GeoJSON.MultiPoint, worldCoordinateHelper: WorldCoordinateHelper, options: GeoJSONVTOptions, properties: GeoJSON.GeoJsonProperties) {
     const out = new Float64Array(geom.coordinates.length * 3);
+    const heights = options.height ? createHeights(out) : undefined;
     for (let i = 0; i < geom.coordinates.length; i++) {
         out[i * 3] = worldCoordinateHelper.projectX(geom.coordinates[i][0]);
         out[i * 3 + 1] = worldCoordinateHelper.projectY(geom.coordinates[i][1]);
+        if (heights) heights[toHeightIndex(i * 3)] = geom.coordinates[i][2] || 0;
     }
-    features.push(createFeature(id, 'MultiPoint', out, properties));
+    features.push(createFeature(id, 'MultiPoint', out, properties, heights));
 }
 
 function convertLineStringFeature(features: GeoJSONVTInternalFeature[], id: number | string | undefined, line: GeoJSON.Position[], tolerance: number, worldCoordinateHelper: WorldCoordinateHelper, options: GeoJSONVTOptions, properties: GeoJSON.GeoJsonProperties) {
     if (!line.length) return;
 
     const out = new Float64Array(2 + line.length * 3);
-    convertRing(line, out, 0, tolerance, false, false, worldCoordinateHelper);
+    const heights = options.height ? createHeights(out) : undefined;
+    convertRing(line, out, 0, tolerance, false, false, worldCoordinateHelper, heights);
 
-    const feature = createFeature(id, 'LineString', out, properties);
+    const feature = createFeature(id, 'LineString', out, properties, heights);
     if (options.lineMetrics) {
         feature.start = 0;
         feature.end = feature.size = out[1];
@@ -150,7 +153,7 @@ function convertLineStringFeature(features: GeoJSONVTInternalFeature[], id: numb
  * Converts a MultiLineString, a Polygon or a MultiPolygon, whose rings come in groups: all lines in one,
  * and the rings of one polygon in each. The first ring of a polygon is its outer ring, and the rest are its holes.
  */
-function convertRingsFeature(features: GeoJSONVTInternalFeature[], id: number | string | undefined, type: 'MultiLineString' | 'Polygon' | 'MultiPolygon', groups: GeoJSON.Position[][][], tolerance: number, worldCoordinateHelper: WorldCoordinateHelper, properties: GeoJSON.GeoJsonProperties) {
+function convertRingsFeature(features: GeoJSONVTInternalFeature[], id: number | string | undefined, type: 'MultiLineString' | 'Polygon' | 'MultiPolygon', groups: GeoJSON.Position[][][], tolerance: number, worldCoordinateHelper: WorldCoordinateHelper, options: GeoJSONVTOptions, properties: GeoJSON.GeoJsonProperties) {
     let length = 0;
     for (const rings of groups) {
         for (const ring of rings) {
@@ -161,17 +164,18 @@ function convertRingsFeature(features: GeoJSONVTInternalFeature[], id: number | 
 
     const isPolygon = type !== 'MultiLineString';
     const out = new Float64Array(length);
+    const heights = options.height ? createHeights(out) : undefined;
     let index = 0;
     for (const rings of groups) {
         let isOuter = true;
         for (const ring of rings) {
             if (!ring.length) continue;
-            index = convertRing(ring, out, index, tolerance, isPolygon, isOuter, worldCoordinateHelper);
+            index = convertRing(ring, out, index, tolerance, isPolygon, isOuter, worldCoordinateHelper, heights);
             isOuter = false;
         }
     }
 
-    features.push(createFeature(id, type, out, properties));
+    features.push(createFeature(id, type, out, properties, heights));
 }
 
 /**
@@ -188,7 +192,7 @@ function toHoleSize(size: number): number {
  * Writes a ring and the two values before it, see {@link GeoJSONVTSourceCoords}.
  * @returns where the next ring starts
  */
-function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index: number, tolerance: number, isPolygon: boolean, isOuter: boolean, worldCoordinateHelper: WorldCoordinateHelper): number {
+function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index: number, tolerance: number, isPolygon: boolean, isOuter: boolean, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float32Array): number {
     const first = index + 2;
     let x0, y0;
     let size = 0;
@@ -200,6 +204,7 @@ function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index
 
         out[next] = x;
         out[next + 1] = y;
+        if (heights) heights[toHeightIndex(next)] = ring[j][2] || 0;
         next += 3;
 
         if (j > 0) {

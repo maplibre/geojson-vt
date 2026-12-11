@@ -24,6 +24,19 @@ test('quantization preserves shell and hole winding without changing ordinary or
     ]);
 });
 
+test('keeps each height with its position when quantization flips the winding of a ring', () => {
+    const outer = [[100, 100, 0], [900, 100, 0], [900, 900, 0], [100, 900, 0], [100, 100, 0]];
+    // Signed area changes from -5 to +25 when these positions are rounded.
+    const thinHole = [[200.1, 200.1, 1], [250.1, 200.4, 2], [300.1, 200.6, 3], [200.1, 200.1, 1]];
+    const unitSquare = (ring: number[][]) => ring.map(([x, y, height]) => [(4800 + x / 8192) / (1 << 13), (3000 + y / 8192) / (1 << 13), height]);
+    const data: GeoJSON.Polygon = {type: 'Polygon', coordinates: [outer, thinHole].map(unitSquare)};
+    const index = new GeoJSONVT(data, {coordinates: 'unitSquare', wrap: false, extent: 8192, tolerance: 0, height: true});
+
+    expect(index.getTile(13, 4800, 3000).features[0].geometry).toEqual([
+        outer, [[200, 200, 1], [300, 201, 3], [250, 200, 2], [200, 200, 1]]
+    ]);
+});
+
 test('transformTile retains empty polygon rings', () => {
     const tile = transformTile({
         source: null,

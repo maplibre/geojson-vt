@@ -1,4 +1,4 @@
-import type { GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature, GeoJSONVTSourceCoords } from "./definitions";
+import type { GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature, GeoJSONVTPosition, GeoJSONVTSourceCoords } from "./definitions";
 
 type GeometryFeature = Exclude<GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature>;
 
@@ -10,7 +10,7 @@ type GeometryFeature = Exclude<GeoJSONVTInternalFeature, GeoJSONVTInternalPointF
  * @param tags - the feature's properties
  * @returns the created feature
  */
-export function createFeature<T extends GeometryFeature["type"]>(id: number | string | undefined, type: T, geom: GeoJSONVTSourceCoords, tags: GeoJSON.GeoJsonProperties): Extract<GeometryFeature, {type: T}> {
+export function createFeature<T extends GeometryFeature["type"]>(id: number | string | undefined, type: T, geom: GeoJSONVTSourceCoords, tags: GeoJSON.GeoJsonProperties, heights?: Float32Array): Extract<GeometryFeature, {type: T}> {
     const feature = {
         id: id == null ? null : id,
         type,
@@ -22,6 +22,7 @@ export function createFeature<T extends GeometryFeature["type"]>(id: number | st
         maxY: -Infinity,
         worldOffset: 0
     } as Extract<GeometryFeature, {type: T}>;
+    if (heights) feature.heights = heights;
 
     if (type === 'MultiPoint') {
         calcBBox(feature, geom, 0, geom.length);
@@ -47,14 +48,36 @@ export function isHole(size: number): boolean {
     return size < 0 || Object.is(size, -0);
 }
 
-export function createPointFeature(id: number | string | undefined, x: number, y: number, tags: GeoJSON.GeoJsonProperties): GeoJSONVTInternalPointFeature {
-    return {
+/**
+ * Where the height of a position is in `heights`, given where the position starts in the coordinates.
+ * Positions are three values apart or more, so each one gets an index of its own.
+ */
+export function toHeightIndex(index: number): number {
+    return Math.floor(index / 3);
+}
+
+/**
+ * An array for the heights of `coords`, see {@link toHeightIndex}.
+ */
+export function createHeights(coords: GeoJSONVTSourceCoords): Float32Array {
+    return new Float32Array(Math.ceil(coords.length / 3));
+}
+
+export function toPosition(x: number, y: number, height?: number): GeoJSONVTPosition {
+    return height === undefined ? [x, y] : [x, y, height];
+}
+
+export function createPointFeature(id: number | string | undefined, x: number, y: number, tags: GeoJSON.GeoJsonProperties, height?: number): GeoJSONVTInternalPointFeature {
+    const feature: GeoJSONVTInternalPointFeature = {
         id: id == null ? null : id,
         type: 'Point',
         x,
         y,
         tags
     };
+    if (height !== undefined) feature.height = Math.fround(height);
+
+    return feature;
 }
 
 export function getMinX(feature: GeoJSONVTInternalFeature): number {

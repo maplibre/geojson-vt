@@ -4,7 +4,7 @@ import {defaultOptions} from './geojsonvt';
 import {createTile} from './tile';
 import {transformTile} from './transform';
 import {wrap} from './wrap';
-import type {GeoJSONToTileOptions, GeoJSONVTTile} from './definitions';
+import type {GeoJSONToTileOptions, GeoJSONVTPositionOf, GeoJSONVTTile} from './definitions';
 
 /**
  * Converts GeoJSON data directly to a single vector tile without building a tile index.
@@ -39,8 +39,8 @@ import type {GeoJSONToTileOptions, GeoJSONVTTile} from './definitions';
  * @returns The generated tile with geometries in tile coordinates, or null if no features
  */
 
-export function geoJSONToTile(data: GeoJSON.GeoJSON, z: number, x: number, y: number, options: GeoJSONToTileOptions = {}): GeoJSONVTTile {
-    options = {...defaultOptions, wrap: false, ...options};
+export function geoJSONToTile<TOptions extends GeoJSONToTileOptions = GeoJSONToTileOptions>(data: GeoJSON.GeoJSON, z: number, x: number, y: number, inputOptions?: TOptions): GeoJSONVTTile<GeoJSONVTPositionOf<TOptions>> {
+    const options: GeoJSONToTileOptions = {...defaultOptions, wrap: false, ...inputOptions};
     const {wrap: shouldWrap, clip: shouldClip = false} = options;
 
     let features = convertToInternal(data, options);
@@ -54,5 +54,5 @@ export function geoJSONToTile(data: GeoJSON.GeoJSON, z: number, x: number, y: nu
         features = clip(left || [], pow2, (y - buffer), (y + 1 + buffer), AxisType.Y, -1, 2, options);
     }
 
-    return transformTile(createTile(features ?? [], z, x, y, options, Float64Array));
+    return transformTile(createTile(features ?? [], z, x, y, options, Float64Array)) as GeoJSONVTTile<GeoJSONVTPositionOf<TOptions>>;
 }

@@ -1,5 +1,5 @@
 
-import {createFeature, createPointFeature, isHole} from './feature';
+import {createHeights, createFeature, createPointFeature, isHole, toHeightIndex} from './feature';
 import type { GeoJSONVTInternalFeature, GeoJSONVTInternalLineStringFeature, GeoJSONVTInternalMultiLineStringFeature, GeoJSONVTInternalMultiPointFeature, GeoJSONVTInternalMultiPolygonFeature, GeoJSONVTInternalPolygonFeature, GeoJSONVTOptions, GeoJSONVTSourceCoords } from './definitions';
 
 export const enum AxisType {
@@ -87,11 +87,12 @@ function clipPointsFeature(feature: GeoJSONVTInternalMultiPointFeature, clipped:
     if (!count) return;
 
     if (count === 1) {
-        clipped.push(createPointFeature(feature.id, geom[lastInside] + offset, geom[lastInside + 1], feature.tags));
+        clipped.push(createPointFeature(feature.id, geom[lastInside] + offset, geom[lastInside + 1], feature.tags, feature.heights?.[toHeightIndex(lastInside)]));
         return;
     }
 
     const out = new Float64Array(count * 3);
+    const heights = feature.heights && createHeights(out);
     let next = 0;
     for (let i = 0; i < geom.length; i += 3) {
         const a = geom[i + axis] + axisOffset;
@@ -99,11 +100,12 @@ function clipPointsFeature(feature: GeoJSONVTInternalMultiPointFeature, clipped:
             out[next] = geom[i] + offset;
             out[next + 1] = geom[i + 1];
             out[next + 2] = geom[i + 2];
+            if (heights) heights[toHeightIndex(next)] = feature.heights[toHeightIndex(i)];
             next += 3;
         }
     }
 
-    clipped.push(createFeature(feature.id, 'MultiPoint', out, feature.tags));
+    clipped.push(createFeature(feature.id, 'MultiPoint', out, feature.tags, heights));
 }
 
 function clipRingsFeature(feature: RingsFeature, clipped: GeoJSONVTInternalFeature[], start: number, end: number, axis: AxisType, options: GeoJSONVTOptions) {
@@ -123,6 +125,7 @@ function clipRingsFeature(feature: RingsFeature, clipped: GeoJSONVTInternalFeatu
     const metricsOf = options.lineMetrics && feature.type === 'LineString' ? feature : null;
     const metrics: number[] = [];
     let out = new Float64Array(length);
+    const heights = feature.heights && createHeights(out);
     let next = 0;
     let hasOuter = false;
     for (let i = 0; i < geom.length;) {
@@ -134,7 +137,7 @@ function clipRingsFeature(feature: RingsFeature, clipped: GeoJSONVTInternalFeatu
             if (!hasOuter) size = Math.abs(size);
         }
         const ringStart = next;
-        next = clipRing(geom, offset, i + 2, ringEnd, size, out, next, start, end, axis, isPolygon, metricsOf, metrics);
+        next = clipRing(geom, offset, i + 2, ringEnd, size, out, next, start, end, axis, isPolygon, metricsOf, metrics, feature.heights, heights);
         if (next > ringStart) hasOuter = true;
         i = ringEnd;
     }
@@ -145,7 +148,8 @@ function clipRingsFeature(feature: RingsFeature, clipped: GeoJSONVTInternalFeatu
         // each part of the line becomes a feature, to be able to track its metrics
         for (let i = 0, part = 0; i < out.length; part += 2) {
             const ringEnd = i + 2 + out[i] * 3;
-            const line = createFeature(feature.id, 'LineString', i === 0 && ringEnd === out.length ? out : out.slice(i, ringEnd), feature.tags);
+            const isWhole = i === 0 && ringEnd === out.length;
+            const line = createFeature(feature.id, 'LineString', isWhole ? out : out.slice(i, ringEnd), feature.tags, isWhole ? heights : heights?.slice(toHeightIndex(i + 2), toHeightIndex(ringEnd)));
             line.start = metrics[part];
             line.end = metrics[part + 1];
             line.size = metricsOf.size;
@@ -156,12 +160,12 @@ function clipRingsFeature(feature: RingsFeature, clipped: GeoJSONVTInternalFeatu
     }
 
     if (isPolygon) {
-        clipped.push(createFeature(feature.id, feature.type, out, feature.tags));
+        clipped.push(createFeature(feature.id, feature.type, out, feature.tags, heights));
         return;
     }
 
     const isSingleLine = 2 + out[0] * 3 === out.length;
-    clipped.push(createFeature(feature.id, isSingleLine ? 'LineString' : 'MultiLineString', out, feature.tags));
+    clipped.push(createFeature(feature.id, isSingleLine ? 'LineString' : 'MultiLineString', out, feature.tags, heights));
 }
 
 /**
@@ -230,7 +234,7 @@ function countClippedRing(geom: GeoJSONVTSourceCoords, offset: number, first: nu
  * @param metricsOf - the line whose metrics to track, which adds where each part starts and ends to `metrics`
  * @returns where the next ring starts in `out`
  */
-function clipRing(geom: GeoJSONVTSourceCoords, offset: number, first: number, ringEnd: number, size: number, out: GeoJSONVTSourceCoords, next: number, start: number, end: number, axis: AxisType, isPolygon: boolean, metricsOf: GeoJSONVTInternalLineStringFeature | null, metrics: number[]): number {
+function clipRing(geom: GeoJSONVTSourceCoords, offset: number, first: number, ringEnd: number, size: number, out: GeoJSONVTSourceCoords, next: number, start: number, end: number, axis: AxisType, isPolygon: boolean, metricsOf: GeoJSONVTInternalLineStringFeature | null, metrics: number[], heights?: Float32Array, outHeights?: Float32Array): number {
     let header = next;
     out[next + 1] = size;
     next += 2;
@@ -255,14 +259,14 @@ function clipRing(geom: GeoJSONVTSourceCoords, offset: number, first: number, ri
         if (a < start) {
             // ---|-->  | (line enters the clip region from the left)
             if (b >= start) {
-                t = intersect(out, next, ax, ay, bx, by, start, axis);
+                t = intersect(out, next, ax, ay, bx, by, start, axis, i, heights, outHeights);
                 next += 3;
                 if (metricsOf) metricStart = len + segLen * t;
             }
         } else if (a > end) {
             // |  <--|--- (line enters the clip region from the right)
             if (b <= end) {
-                t = intersect(out, next, ax, ay, bx, by, end, axis);
+                t = intersect(out, next, ax, ay, bx, by, end, axis, i, heights, outHeights);
                 next += 3;
                 if (metricsOf) metricStart = len + segLen * t;
             }
@@ -270,19 +274,20 @@ function clipRing(geom: GeoJSONVTSourceCoords, offset: number, first: number, ri
             out[next] = ax;
             out[next + 1] = ay;
             out[next + 2] = az;
+            if (outHeights) outHeights[toHeightIndex(next)] = heights[toHeightIndex(i)];
             next += 3;
         }
 
         if (b < start && a >= start) {
             // <--|---  | or <--|-----|--- (line exits the clip region on the left)
-            t = intersect(out, next, ax, ay, bx, by, start, axis);
+            t = intersect(out, next, ax, ay, bx, by, start, axis, i, heights, outHeights);
             next += 3;
             exited = true;
         }
 
         if (b > end && a <= end) {
             // |  ---|--> or ---|-----|--> (line exits the clip region on the right)
-            t = intersect(out, next, ax, ay, bx, by, end, axis);
+            t = intersect(out, next, ax, ay, bx, by, end, axis, i, heights, outHeights);
             next += 3;
             exited = true;
         }
@@ -312,6 +317,7 @@ function clipRing(geom: GeoJSONVTSourceCoords, offset: number, first: number, ri
         out[next] = ax;
         out[next + 1] = ay;
         out[next + 2] = geom[last + 2];
+        if (outHeights) outHeights[toHeightIndex(next)] = heights[toHeightIndex(last)];
         next += 3;
     }
 
@@ -320,6 +326,7 @@ function clipRing(geom: GeoJSONVTSourceCoords, offset: number, first: number, ri
         out[next] = out[partStart];
         out[next + 1] = out[partStart + 1];
         out[next + 2] = out[partStart + 2];
+        if (outHeights) outHeights[toHeightIndex(next)] = outHeights[toHeightIndex(partStart)];
         next += 3;
     }
 
@@ -333,10 +340,11 @@ function clipRing(geom: GeoJSONVTSourceCoords, offset: number, first: number, ri
 }
 
 /**
- * Writes the position where a segment crosses the clip line at `k`.
+ * Writes the position where a segment crosses the clip line at `k`, with its height when `outHeights` is given.
+ * @param segmentStart - where the segment starts in the coordinates `heights` belongs to
  * @returns how far along the segment that is, from 0 to 1
  */
-function intersect(out: GeoJSONVTSourceCoords, next: number, ax: number, ay: number, bx: number, by: number, k: number, axis: AxisType): number {
+function intersect(out: GeoJSONVTSourceCoords, next: number, ax: number, ay: number, bx: number, by: number, k: number, axis: AxisType, segmentStart: number, heights?: Float32Array, outHeights?: Float32Array): number {
     let t;
     if (axis === AxisType.X) {
         t = (k - ax) / (bx - ax);
@@ -348,6 +356,11 @@ function intersect(out: GeoJSONVTSourceCoords, next: number, ax: number, ay: num
         out[next + 1] = k;
     }
     out[next + 2] = 1;
+    if (outHeights) {
+        const aHeight = heights[toHeightIndex(segmentStart)];
+        const bHeight = heights[toHeightIndex(segmentStart + 3)];
+        outHeights[toHeightIndex(next)] = aHeight + (bHeight - aHeight) * t;
+    }
 
     return t;
 }

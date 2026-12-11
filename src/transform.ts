@@ -1,13 +1,15 @@
-import type { GeoJSONVTFeature, GeoJSONVTInternalTile, GeoJSONVTInternalTileFeature, GeoJSONVTTile, GeoJSONVTTileCoords } from "./definitions";
+import type { GeoJSONVTFeature, GeoJSONVTInternalTile, GeoJSONVTInternalTileFeature, GeoJSONVTPosition, GeoJSONVTTile, GeoJSONVTTileCoords } from "./definitions";
+import { toPosition } from "./feature";
 
 /**
  * Turns a stored tile, which keeps its coordinates in flat arrays, into the tile `getTile` returns,
- * with every position as an `[x, y]` pair. The stored tile stays as it is.
+ * with every position as an `[x, y]` pair, or `[x, y, height]` when the tile has heights. The stored tile
+ * stays as it is.
  * @param tile - the stored tile
- * @returns a new tile with the coordinates as pairs
+ * @returns a new tile with the coordinates as positions
  */
-export function transformTile(tile: GeoJSONVTInternalTile): GeoJSONVTTile {
-    const features: GeoJSONVTFeature[] = [];
+export function transformTile(tile: GeoJSONVTInternalTile): GeoJSONVTTile<GeoJSONVTPosition> {
+    const features: GeoJSONVTFeature<GeoJSONVTPosition>[] = [];
     for (const feature of tile.features) {
         features.push(transformFeature(feature));
     }
@@ -15,14 +17,14 @@ export function transformTile(tile: GeoJSONVTInternalTile): GeoJSONVTTile {
     return {features};
 }
 
-function transformFeature(feature: GeoJSONVTInternalTileFeature): GeoJSONVTFeature {
-    let transformed: GeoJSONVTFeature;
+function transformFeature(feature: GeoJSONVTInternalTileFeature): GeoJSONVTFeature<GeoJSONVTPosition> {
+    let transformed: GeoJSONVTFeature<GeoJSONVTPosition>;
     if (feature.type === 4) {
-        transformed = {type: 1, tags: feature.tags, geometry: [[feature.x, feature.y]]};
+        transformed = {type: 1, tags: feature.tags, geometry: [toPosition(feature.x, feature.y, feature.height)]};
     } else if (feature.type === 1) {
-        transformed = {type: 1, tags: feature.tags, geometry: toPairs(feature.geometry)};
+        transformed = {type: 1, tags: feature.tags, geometry: toPositions(feature.geometry, feature.heights)};
     } else {
-        transformed = {type: feature.type, tags: feature.tags, geometry: feature.geometry.map(toPairs)};
+        transformed = {type: feature.type, tags: feature.tags, geometry: feature.geometry.map((ring, i) => toPositions(ring, feature.heights?.[i]))};
     }
     if (feature.id !== undefined) {
         transformed.id = feature.id;
@@ -31,11 +33,11 @@ function transformFeature(feature: GeoJSONVTInternalTileFeature): GeoJSONVTFeatu
     return transformed;
 }
 
-function toPairs(coords: GeoJSONVTTileCoords): [number, number][] {
-    const pairs: [number, number][] = [];
+function toPositions(coords: GeoJSONVTTileCoords, heights?: Float32Array): GeoJSONVTPosition[] {
+    const positions: GeoJSONVTPosition[] = [];
     for (let i = 0; i < coords.length; i += 2) {
-        pairs.push([coords[i], coords[i + 1]]);
+        positions.push(heights ? [coords[i], coords[i + 1], heights[i / 2]] : [coords[i], coords[i + 1]]);
     }
 
-    return pairs;
+    return positions;
 }

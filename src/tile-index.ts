@@ -2,9 +2,9 @@ import { AxisType, clip } from "./clip";
 import { createTile } from "./tile";
 import { getMaxX, getMaxY, getMinX, getMinY } from "./feature";
 import { transformTile } from "./transform";
-import type { GeoJSONVTInternalFeature, GeoJSONVTOptions, ClusterOrPointFeature, GeoJSONVTTileIndex, GeoJSONVTInternalTile, GeoJSONVTTile } from "./definitions";
+import type { GeoJSONVTInternalFeature, GeoJSONVTOptions, ClusterOrPointFeature, GeoJSONVTTileIndex, GeoJSONVTInternalTile, GeoJSONVTPosition, GeoJSONVTTile } from "./definitions";
 
-export class TileIndex implements GeoJSONVTTileIndex {
+export class TileIndex implements GeoJSONVTTileIndex<GeoJSONVTPosition> {
 
     private tileCoords: {z: number, x: number, y: number, id: number}[];
     private total: number = 0;
@@ -81,7 +81,7 @@ export class TileIndex implements GeoJSONVTTileIndex {
     }
 
     /** {@inheritdoc} */
-    getTile(z: number, x: number, y: number): GeoJSONVTTile | null {
+    getTile(z: number, x: number, y: number): GeoJSONVTTile<GeoJSONVTPosition> | null {
         const {debug} = this.options;
 
         const z2 = 1 << z;

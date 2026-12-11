@@ -78,16 +78,25 @@ export type GeoJSONVTOptions = {
      */
     wrap?: boolean;
     /**
+     * Whether to keep the height of each position, which is the third value of a GeoJSON position.
+     * With `true`, every position `getTile` returns is `[x, y, height]`, and `getData` returns the heights too.
+     * A position without a height gets 0, and a cluster gets the average height of its points. Where a line is cut
+     * at the edge of a tile, the height is interpolated. Simplification only looks at x and y. Heights are held as
+     * 32-bit floats.
+     * @default false
+     */
+    height?: boolean;
+    /**
      * Enable Supercluster for point features. Each position of a MultiPoint feature is clustered as a point of its own.
      * Other geometry types are left out.
      * @default false
      */
     cluster?: boolean;
     /**
-     * Options for the Supercluster point clustering algorithm. `coordinates` and `wrap` come from the options above.
+     * Options for the Supercluster point clustering algorithm. `coordinates`, `wrap` and `height` come from the options above.
      * @see {@link SuperclusterOptions}
      */
-    clusterOptions?: Omit<SuperclusterOptions, 'coordinates' | 'wrap'>;
+    clusterOptions?: Omit<SuperclusterOptions, 'coordinates' | 'wrap' | 'height'>;
 };
 
 export type GeoJSONToTileOptions = GeoJSONVTOptions & {
@@ -126,6 +135,10 @@ export type PartialGeoJSONVTFeature = {
      * The bounding box has it added already.
      */
     worldOffset: number;
+    /**
+     * With `height`, the height of each position of `geometry`, see `toHeightIndex`.
+     */
+    heights?: Float32Array;
 }
 
 /**
@@ -137,6 +150,7 @@ export type GeoJSONVTInternalPointFeature = {
     x: number;
     y: number;
     tags: GeoJSON.GeoJsonProperties;
+    height?: number;
 };
 
 export type GeoJSONVTInternalMultiPointFeature = PartialGeoJSONVTFeature & {
@@ -220,6 +234,7 @@ export type GeoJSONVTInternalTileFeaturePoint = {
     tags: GeoJSON.GeoJsonProperties | null;
     x: number;
     y: number;
+    height?: number;
 }
 
 export type GeoJSONVTInternalTileFeatureMultiPoint = {
@@ -227,6 +242,7 @@ export type GeoJSONVTInternalTileFeatureMultiPoint = {
     type: 1;
     tags: GeoJSON.GeoJsonProperties | null;
     geometry: GeoJSONVTTileCoords;
+    heights?: Float32Array;
 }
 
 export type GeoJSONVTInternalTileFeatureNonPoint = {
@@ -234,6 +250,7 @@ export type GeoJSONVTInternalTileFeatureNonPoint = {
     type: 2 | 3;
     tags: GeoJSON.GeoJsonProperties | null;
     geometry: GeoJSONVTTileCoords[];
+    heights?: Float32Array[];
 }
 export type GeoJSONVTInternalTileFeature = GeoJSONVTInternalTileFeaturePoint | GeoJSONVTInternalTileFeatureMultiPoint | GeoJSONVTInternalTileFeatureNonPoint;
 
@@ -252,33 +269,44 @@ export type GeoJSONVTInternalTile = {
     numFeatures?: number;
 }
 
-export type GeoJSONVTFeaturePoint = {
+/**
+ * A position in a tile, which has its height after x and y when the `height` option is on.
+ */
+export type GeoJSONVTPosition = [number, number] | [number, number, number];
+
+/**
+ * The positions that tiles made with the options `O` have. They have a height when `height` is `true`
+ * where the options are written out. Options whose `height` is only known to be a boolean give `[x, y]`.
+ */
+export type GeoJSONVTPositionOf<TOptions> = TOptions extends {height: true} ? [number, number, number] : [number, number];
+
+export type GeoJSONVTFeaturePoint<P extends GeoJSONVTPosition = [number, number]> = {
     id? : number | string | undefined;
     type: 1;
     tags: GeoJSON.GeoJsonProperties | null;
-    geometry: [number, number][]
+    geometry: P[]
 }
 
-export type GeoJSONVTFeatureNonPoint = {
+export type GeoJSONVTFeatureNonPoint<P extends GeoJSONVTPosition = [number, number]> = {
     id? : number | string | undefined;
     type: 2 | 3;
     tags: GeoJSON.GeoJsonProperties | null;
-    geometry: [number, number][][]
+    geometry: P[][]
 }
 
-export type GeoJSONVTFeature = GeoJSONVTFeaturePoint | GeoJSONVTFeatureNonPoint;
+export type GeoJSONVTFeature<P extends GeoJSONVTPosition = [number, number]> = GeoJSONVTFeaturePoint<P> | GeoJSONVTFeatureNonPoint<P>;
 
 /**
  * A tile as `getTile` and `geoJSONToTile` return it.
  */
-export type GeoJSONVTTile = {
+export type GeoJSONVTTile<P extends GeoJSONVTPosition = [number, number]> = {
     /**
      * The features of the tile, with geometries in tile coordinates.
      */
-    features: GeoJSONVTFeature[];
+    features: GeoJSONVTFeature<P>[];
 }
 
-export interface GeoJSONVTTileIndex {
+export interface GeoJSONVTTileIndex<P extends GeoJSONVTPosition = [number, number]> {
     /** @internal */
     initialize(features: GeoJSONVTInternalFeature[]): void;
     /** @internal */
@@ -286,7 +314,7 @@ export interface GeoJSONVTTileIndex {
     getClusterExpansionZoom(clusterId: number): number | null;
     getChildren(clusterId: number): ClusterOrPointFeature[] | null;
     getLeaves(clusterId: number, limit?: number, offset?: number): GeoJSON.Feature<GeoJSON.Point>[] | null
-    getTile(z: number, x: number, y: number): GeoJSONVTTile | null
+    getTile(z: number, x: number, y: number): GeoJSONVTTile<P> | null
 }
 
 export type SuperclusterOptions = {
@@ -356,4 +384,10 @@ export type SuperclusterOptions = {
      * @default true
      */
     wrap?: boolean;
+    /**
+     * Whether to keep the height of each point, see `height` in {@link GeoJSONVTOptions}. With `true`, every
+     * position `getTile` returns is `[x, y, height]`, and a cluster gets the average height of its points.
+     * @default false
+     */
+    height?: boolean;
 };

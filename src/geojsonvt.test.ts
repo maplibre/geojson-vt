@@ -565,3 +565,87 @@ test('drops a hole without area at a tolerance of the smallest number, like any 
     expect(index.getTile(0, 0, 0).features[0].geometry).toHaveLength(1);
 });
 
+test('returns the height of each position, and 0 for a position without one', () => {
+    const index = new GeoJSONVT({type: 'GeometryCollection', geometries: [
+        {type: 'Point', coordinates: [0.5, 0.5, 10]},
+        {type: 'Point', coordinates: [0.5, 0.5]},
+        {type: 'MultiPoint', coordinates: [[0.25, 0.25, 20], [0.75, 0.75]]},
+        {type: 'LineString', coordinates: [[0.25, 0.5, 30], [0.75, 0.5]]}
+    ]}, {coordinates: 'unitSquare', wrap: false, height: true});
+
+    expect(index.getTile(0, 0, 0).features.map(feature => feature.geometry)).toEqual([
+        [[2048, 2048, 10]],
+        [[2048, 2048, 0]],
+        [[1024, 1024, 20], [3072, 3072, 0]],
+        [[[1024, 2048, 30], [3072, 2048, 0]]]
+    ]);
+});
+
+test('interpolates the height where a line is cut at the edge of a tile', () => {
+    const index = new GeoJSONVT({type: 'LineString', coordinates: [[0.25, 0.25, 0], [0.3, 0.2501, 10], [0.75, 0.25, 100]]}, {coordinates: 'unitSquare', wrap: false, height: true});
+
+    expect(index.getTile(1, 0, 0).features.map(feature => feature.geometry)).toEqual([[[[2048, 2048, 0], [4160, 2048, 51.5625]]]]);
+    expect(index.getTile(1, 1, 0).features.map(feature => feature.geometry)).toEqual([[[[-64, 2048, 48.4375], [2048, 2048, 100]]]]);
+});
+
+test('keeps the height of each part of a line that lineMetrics splits', () => {
+    const index = new GeoJSONVT({type: 'LineString', coordinates: [[0.25, 0.25, 0], [0.75, 0.25, 100], [0.75, 0.375, 200], [0.25, 0.375, 300]]}, {coordinates: 'unitSquare', wrap: false, height: true, lineMetrics: true});
+
+    expect(index.getTile(1, 0, 0).features.map(feature => feature.geometry)).toEqual([
+        [[[2048, 2048, 0], [4160, 2048, 51.5625]]],
+        [[[4160, 3072, 248.4375], [2048, 3072, 300]]]
+    ]);
+});
+
+test('interpolates the height where a polygon is cut at the edge of a tile', () => {
+    const index = new GeoJSONVT({type: 'Polygon', coordinates: [
+        [[0.75, 0.25, 100], [0.25, 0.25, 0], [0.25, 0.75, 0], [0.75, 0.75, 100], [0.75, 0.25, 100]],
+        [[0.3125, 0.3125, 1], [0.4375, 0.3125, 2], [0.4375, 0.4375, 3], [0.3125, 0.4375, 4], [0.3125, 0.3125, 1]]
+    ]}, {coordinates: 'unitSquare', wrap: false, height: true});
+
+    expect(index.getTile(1, 0, 0).features.map(feature => feature.geometry)).toEqual([[
+        [[4160, 2048, 51.5625], [4160, 4160, 51.5625], [2048, 4160, 0], [2048, 2048, 0], [4160, 2048, 51.5625]],
+        [[2560, 2560, 1], [2560, 3584, 4], [3584, 3584, 3], [3584, 2560, 2], [2560, 2560, 1]]
+    ]]);
+});
+
+test('keeps the heights of points copied across the antimeridian and cut at the edge of a tile', () => {
+    const index = new GeoJSONVT({type: 'GeometryCollection', geometries: [
+        {type: 'Point', coordinates: [-180, 0, 10]},
+        {type: 'MultiPoint', coordinates: [[-180, 0, 20], [0, 0, 30], [90, 0, 40]]}
+    ]}, {height: true});
+
+    expect(index.getTile(1, 1, 0).features.map(feature => feature.geometry)).toEqual([
+        [[4096, 4096, 10]],
+        [[4096, 4096, 20]],
+        [[0, 4096, 30], [2048, 4096, 40]]
+    ]);
+});
+
+test('returns the height of a clustered point, and the average height of its points for a cluster', () => {
+    const index = new GeoJSONVT({type: 'GeometryCollection', geometries: [
+        {type: 'Point', coordinates: [0.25, 0.25, 10]},
+        {type: 'Point', coordinates: [0.25, 0.25, 20]},
+        {type: 'MultiPoint', coordinates: [[0.75, 0.75, 30]]}
+    ]}, {coordinates: 'unitSquare', wrap: false, height: true, cluster: true, updateable: true});
+
+    index.updateClusterOptions(true, {radius: 20});
+
+    expect(index.getTile(0, 0, 0).features.map(feature => feature.geometry)).toEqual([[[128, 128, 15]], [[384, 384, 30]]]);
+});
+
+test('getData returns the heights, after an update too', () => {
+    const line: GeoJSON.Feature = {type: 'Feature', id: 'line', properties: {}, geometry: {type: 'LineString', coordinates: [[0.25, 0.5, 10], [0.75, 0.5]]}};
+    const point: GeoJSON.Feature = {type: 'Feature', id: 'point', properties: {}, geometry: {type: 'Point', coordinates: [0.5, 0.5, 20]}};
+    const index = new GeoJSONVT({type: 'FeatureCollection', features: [line, point]}, {coordinates: 'unitSquare', wrap: false, height: true, updateable: true});
+
+    expect((index.getData() as GeoJSON.FeatureCollection).features[1].geometry).toEqual(point.geometry);
+
+    index.updateData({update: [{id: 'point', newGeometry: {type: 'MultiPoint', coordinates: [[0.5, 0.5, 30]]}}]});
+
+    expect((index.getData() as GeoJSON.FeatureCollection).features.map(feature => feature.geometry)).toEqual([
+        {type: 'LineString', coordinates: [[0.25, 0.5, 10], [0.75, 0.5, 0]]},
+        {type: 'MultiPoint', coordinates: [[0.5, 0.5, 30]]}
+    ]);
+    expect(index.getTile(0, 0, 0).features.map(feature => feature.geometry)).toEqual([[[[1024, 2048, 10], [3072, 2048, 0]]], [[2048, 2048, 30]]]);
+});

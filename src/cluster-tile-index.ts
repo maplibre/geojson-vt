@@ -1,7 +1,8 @@
 import KDBush from 'kdbush';
 import {getWorldCoordinateHelper, type WorldCoordinateHelper} from './world-coordinate-helper';
 import {featureToGeoJSON} from './deconvert';
-import type {ClusterFeature, ClusterOrPointFeature, ClusterProperties, GeoJSONVTTileIndex, GeoJSONVTFeature, GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature, GeoJSONVTOptions, GeoJSONVTTile, SuperclusterOptions} from './definitions';
+import {createPointFeature, toHeightIndex, toPosition} from './feature';
+import type {ClusterFeature, ClusterOrPointFeature, ClusterProperties, GeoJSONVTTileIndex, GeoJSONVTFeature, GeoJSONVTInternalFeature, GeoJSONVTInternalPointFeature, GeoJSONVTOptions, GeoJSONVTPosition, GeoJSONVTPositionOf, GeoJSONVTTile, SuperclusterOptions} from './definitions';
 
 type ClusterFeatureInternal = GeoJSONVTInternalPointFeature & {
     tags: ClusterProperties;
@@ -19,6 +20,10 @@ export type KDBushWithData = KDBush & {
      * The other values of each point or cluster, at the `OFFSET_` positions.
      */
     flatData: Int32Array;
+    /**
+     * With `height`, the height of each point, and the average height of the points of each cluster.
+     */
+    flatHeights?: Float32Array;
 };
 
 export const defaultClusterOptions: Required<SuperclusterOptions> = {
@@ -33,7 +38,8 @@ export const defaultClusterOptions: Required<SuperclusterOptions> = {
     reduce: null,
     map: (props) => props as Record<string, unknown>,
     coordinates: 'lngLat',
-    wrap: true
+    wrap: true,
+    height: false
 };
 
 /**
@@ -80,7 +86,7 @@ const OFFSET_PROP = 4;
 /**
  * This class allow clustering of geojson points.
  */
-export class ClusterTileIndex implements GeoJSONVTTileIndex {
+export class ClusterTileIndex<TOptions extends SuperclusterOptions = SuperclusterOptions> implements GeoJSONVTTileIndex<GeoJSONVTPositionOf<TOptions>> {
     options: Required<SuperclusterOptions>;
     /**
      * @internal
@@ -93,7 +99,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
     points: GeoJSONVTInternalPointFeature[];
     private worldCoordinateHelper: WorldCoordinateHelper;
 
-    constructor(options?: SuperclusterOptions) {
+    constructor(options?: TOptions) {
         this.options = createOptions(options);
         this.worldCoordinateHelper = getWorldCoordinateHelper(this.options.coordinates);
         this.trees = new Array(this.options.maxZoom + 1);
@@ -117,19 +123,11 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
             }
 
             const positions = point.geometry.type === 'MultiPoint' ? point.geometry.coordinates : [point.geometry.coordinates];
-            for (const [lng, lat] of positions) {
+            for (const [lng, lat, height] of positions) {
                 const [x, y] = [this.worldCoordinateHelper.projectX(lng), this.worldCoordinateHelper.projectY(lat)];
                 if (!this.options.wrap && !isInWorld(x, y)) continue;
 
-                const feature: GeoJSONVTInternalPointFeature = {
-                    id: point.id,
-                    type: 'Point',
-                    x,
-                    y,
-                    tags: point.properties
-                };
-
-                features.push(feature);
+                features.push(createPointFeature(point.id, x, y, point.properties, this.options.height ? height || 0 : undefined));
             }
         }
         
@@ -157,7 +155,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                 const x = feature.geometry[i] + feature.worldOffset;
                 const y = feature.geometry[i + 1];
                 if (!this.isClustered(x, y)) continue;
-                points.push({id: feature.id, type: 'Point', x, y, tags: feature.tags});
+                points.push(createPointFeature(feature.id, x, y, feature.tags, feature.heights?.[toHeightIndex(i)]));
             }
         }
 
@@ -179,7 +177,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
      * @param features 
      */
     updateIndex(features: GeoJSONVTInternalFeature[], _affected: GeoJSONVTInternalFeature[], options: GeoJSONVTOptions) {
-        this.options = createOptions({...options.clusterOptions, coordinates: this.options.coordinates, wrap: this.options.wrap});
+        this.options = createOptions({...options.clusterOptions, coordinates: this.options.coordinates, wrap: this.options.wrap, height: this.options.height});
         this.initialize(features);
     }
 
@@ -208,6 +206,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
         // generate a cluster object for each point and index input points into a KD-tree
         const coords = new Int32Array(points.length * 2);
         const data = new Int32Array(points.length * stride);
+        const heights = this.options.height ? new Float32Array(points.length) : undefined;
         let numItems = 0;
 
         for (let i = 0; i < points.length; i++) {
@@ -222,9 +221,10 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
             data[k + OFFSET_ID] = i; // index of the source feature in the original input array
             data[k + OFFSET_PARENT] = -1; // parent cluster id
             data[k + OFFSET_NUM] = 1; // number of points in a cluster
+            if (heights) heights[numItems] = p.height;
             numItems++;
         }
-        let tree = this.trees[maxZoom + 1] = this.createTree(coords, data, numItems);
+        let tree = this.trees[maxZoom + 1] = this.createTree(coords, data, numItems, heights);
 
         if (log) console.timeEnd(timerId);
 
@@ -232,14 +232,15 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
         // results in a cluster hierarchy across zoom levels
         const nextCoords = new Int32Array(numItems * 2);
         const nextData = new Int32Array(numItems * stride);
+        const nextHeights = heights && new Float32Array(numItems);
         for (let z = maxZoom; z >= minZoom; z--) {
             const now = Date.now();
 
-            const nextNumItems = this.cluster(tree, z, nextCoords, nextData);
+            const nextNumItems = this.cluster(tree, z, nextCoords, nextData, nextHeights);
 
             if (!this.isSameAsTree(tree, nextData, nextNumItems)) {
                 // create a new set of clusters for the zoom and index them with a KD-tree
-                tree = this.createTree(nextCoords.slice(0, nextNumItems * 2), nextData.slice(0, nextNumItems * stride), nextNumItems);
+                tree = this.createTree(nextCoords.slice(0, nextNumItems * 2), nextData.slice(0, nextNumItems * stride), nextNumItems, nextHeights?.slice(0, nextNumItems));
             }
             this.trees[z] = tree;
 
@@ -318,7 +319,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
         const clusters: ClusterOrPointFeatureInternal[] = [];
         for (const id of ids) {
             const k = this.stride * id;
-            clusters.push(data[k + OFFSET_NUM] > 1 ? getClusterFeature(coords, id, data, k, this.clusterProps) : this.points[data[k + OFFSET_ID]]);
+            clusters.push(data[k + OFFSET_NUM] > 1 ? getClusterFeature(coords, id, data, k, this.clusterProps, tree.flatHeights?.[id]) : this.points[data[k + OFFSET_ID]]);
         }
         return clusters;
     }
@@ -347,7 +348,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
         for (const id of ids) {
             const k = id * this.stride;
             if (data[k + OFFSET_PARENT] === clusterId) {
-                children.push(data[k + OFFSET_NUM] > 1 ? getClusterGeoJSON(coords, id, data, k, this.clusterProps, this.worldCoordinateHelper) : featureToGeoJSON(this.points[data[k + OFFSET_ID]], this.worldCoordinateHelper) as GeoJSON.Feature<GeoJSON.Point>);
+                children.push(data[k + OFFSET_NUM] > 1 ? getClusterGeoJSON(coords, id, data, k, this.clusterProps, this.worldCoordinateHelper, tree.flatHeights?.[id]) : featureToGeoJSON(this.points[data[k + OFFSET_ID]], this.worldCoordinateHelper) as GeoJSON.Feature<GeoJSON.Point>);
             }
         }
 
@@ -378,7 +379,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
      * @param x - Tile x coordinate.
      * @param y - Tile y coordinate.
      */
-    getTile(z: number, x: number, y: number): GeoJSONVTTile | null {
+    getTile(z: number, x: number, y: number): GeoJSONVTTile<GeoJSONVTPositionOf<TOptions>> | null {
         const tree = this.trees[this.limitZoom(z)];
         if (!tree) {
             return null;
@@ -392,7 +393,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
         const top = encode((y - p) / z2);
         const bottom = encode((y + 1 + p) / z2);
 
-        const tile: GeoJSONVTTile = {features: []};
+        const tile: GeoJSONVTTile<GeoJSONVTPosition> = {features: []};
 
         this.addTileFeatures(
             tree.range(encode((x - p) / z2), top, encode((x + 1 + p) / z2), bottom),
@@ -409,7 +410,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                 tree, -1, y, z2, tile);
         }
 
-        return tile;
+        return tile as GeoJSONVTTile<GeoJSONVTPositionOf<TOptions>>;
     }
 
     /**
@@ -448,12 +449,13 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
         return skipped;
     }
 
-    private createTree(coords: Int32Array, data: Int32Array, numItems: number): KDBushWithData {
+    private createTree(coords: Int32Array, data: Int32Array, numItems: number, heights?: Float32Array): KDBushWithData {
         const tree = new KDBush(numItems, this.options.nodeSize, Int32Array) as unknown as KDBushWithData;
         for (let i = 0; i < numItems; i++) tree.add(coords[i * 2], coords[i * 2 + 1]);
         tree.finish();
         tree.flatCoords = coords;
         tree.flatData = data;
+        tree.flatHeights = heights;
         tree.data = null; // clear original data to free memory as it isn't used later on.
         return tree;
     }
@@ -471,7 +473,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
         return true;
     }
 
-    private addTileFeatures(ids: number[], tree: KDBushWithData, x: number, y: number, z2: number, tile: GeoJSONVTTile): void {
+    private addTileFeatures(ids: number[], tree: KDBushWithData, x: number, y: number, z2: number, tile: GeoJSONVTTile<GeoJSONVTPosition>): void {
         const coords = tree.flatCoords;
         const data = tree.flatData;
         for (const i of ids) {
@@ -492,12 +494,13 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                 py = p.y;
             }
 
-            const f: GeoJSONVTFeature = {
+            const f: GeoJSONVTFeature<GeoJSONVTPosition> = {
                 type: 1,
-                geometry: [[
+                geometry: [toPosition(
                     Math.round(this.options.extent * (px * z2 - x)),
-                    Math.round(this.options.extent * (py * z2 - y))
-                ]],
+                    Math.round(this.options.extent * (py * z2 - y)),
+                    tree.flatHeights?.[i]
+                )],
                 tags
             };
 
@@ -522,15 +525,16 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
     }
 
     /**
-     * Clusters the points of a tree on a zoom level, writing the result to `nextCoords` and `nextData`.
+     * Clusters the points of a tree on a zoom level, writing the result to `nextCoords`, `nextData` and `nextHeights`.
      * @returns the number of points and clusters written
      */
-    private cluster(tree: KDBushWithData, zoom: number, nextCoords: Int32Array, nextData: Int32Array): number {
+    private cluster(tree: KDBushWithData, zoom: number, nextCoords: Int32Array, nextData: Int32Array, nextHeights?: Float32Array): number {
         const {radius, extent, reduce, minPoints, maxZoom} = this.options;
         const r = radius / (extent * Math.pow(2, zoom)) * SCALE;
         const notProcessed = maxZoom + 1;
         const coords = tree.flatCoords;
         const data = tree.flatData;
+        const heights = tree.flatHeights;
         const stride = this.stride;
         const neighborIds = new Uint32Array(tree.numItems);
         let nextNumItems = 0;
@@ -561,6 +565,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
             if (numPoints > numPointsOrigin && numPoints >= minPoints) {
                 let wx = x * numPointsOrigin;
                 let wy = y * numPointsOrigin;
+                let weightedHeight = heights ? heights[index] * numPointsOrigin : 0;
 
                 let clusterProperties: Record<string, unknown> | undefined;
                 let clusterPropIndex = -1;
@@ -578,6 +583,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                     const numPoints2 = data[k + OFFSET_NUM];
                     wx += coords[neighborIndex * 2] * numPoints2; // accumulate coordinates for calculating weighted center
                     wy += coords[neighborIndex * 2 + 1] * numPoints2;
+                    if (heights) weightedHeight += heights[neighborIndex] * numPoints2;
 
                     data[k + OFFSET_PARENT] = id;
 
@@ -594,6 +600,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                 data[i + OFFSET_PARENT] = id;
                 nextCoords[nextNumItems * 2] = Math.round(wx / numPoints);
                 nextCoords[nextNumItems * 2 + 1] = Math.round(wy / numPoints);
+                if (nextHeights) nextHeights[nextNumItems] = weightedHeight / numPoints;
                 const next = nextNumItems * stride;
                 nextData[next + OFFSET_ZOOM] = notProcessed;
                 nextData[next + OFFSET_ID] = id;
@@ -605,6 +612,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
             } else { // left points as unclustered
                 nextCoords[nextNumItems * 2] = x;
                 nextCoords[nextNumItems * 2 + 1] = y;
+                if (nextHeights) nextHeights[nextNumItems] = heights[index];
                 for (let j = 0; j < stride; j++) nextData[nextNumItems * stride + j] = data[i + j];
                 nextNumItems++;
 
@@ -616,6 +624,7 @@ export class ClusterTileIndex implements GeoJSONVTTileIndex {
                         data[k + OFFSET_ZOOM] = zoom;
                         nextCoords[nextNumItems * 2] = coords[neighborIndex * 2];
                         nextCoords[nextNumItems * 2 + 1] = coords[neighborIndex * 2 + 1];
+                        if (nextHeights) nextHeights[nextNumItems] = heights[neighborIndex];
                         for (let j = 0; j < stride; j++) nextData[nextNumItems * stride + j] = data[k + j];
                         nextNumItems++;
                     }
@@ -654,24 +663,18 @@ function createOptions(options?: SuperclusterOptions): Required<SuperclusterOpti
     return result;
 }
 
-function getClusterFeature(coords: Int32Array, index: number, data: Int32Array, i: number, clusterProps: Record<string, unknown>[]): ClusterFeatureInternal {
-    return {
-        id: data[i + OFFSET_ID],
-        type: 'Point',
-        tags: getClusterProperties(data, i, clusterProps),
-        x: decode(coords[index * 2]),
-        y: decode(coords[index * 2 + 1])
-    };
+function getClusterFeature(coords: Int32Array, index: number, data: Int32Array, i: number, clusterProps: Record<string, unknown>[], height?: number): ClusterFeatureInternal {
+    return createPointFeature(data[i + OFFSET_ID], decode(coords[index * 2]), decode(coords[index * 2 + 1]), getClusterProperties(data, i, clusterProps), height) as ClusterFeatureInternal;
 }
 
-function getClusterGeoJSON(coords: Int32Array, index: number, data: Int32Array, i: number, clusterProps: Record<string, unknown>[], worldCoordinateHelper: WorldCoordinateHelper): ClusterFeature {
+function getClusterGeoJSON(coords: Int32Array, index: number, data: Int32Array, i: number, clusterProps: Record<string, unknown>[], worldCoordinateHelper: WorldCoordinateHelper, height?: number): ClusterFeature {
     return {
         type: 'Feature',
         id: data[i + OFFSET_ID],
         properties: getClusterProperties(data, i, clusterProps),
         geometry: {
             type: 'Point',
-            coordinates: [worldCoordinateHelper.unprojectX(decode(coords[index * 2])), worldCoordinateHelper.unprojectY(decode(coords[index * 2 + 1]))]
+            coordinates: toPosition(worldCoordinateHelper.unprojectX(decode(coords[index * 2])), worldCoordinateHelper.unprojectY(decode(coords[index * 2 + 1])), height)
         }
     };
 }
