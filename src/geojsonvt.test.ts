@@ -642,6 +642,19 @@ test('keeps a height peak on a straight line once it is taller than the toleranc
     expect(index.getTile(6, 32, 31).features[0].geometry[0]).toHaveLength(3);
 });
 
+test('keeps a line that climbs over a short distance once the climb is longer than the tolerance', () => {
+    const index = new GeoJSONVT({type: 'LineString', coordinates: [[1, 1, 0], [1, 1, 1000]]}, {height: true});
+
+    expect(index.getTile(0, 0, 0).features).toHaveLength(0);
+    expect(index.getTile(6, 32, 31).features[0].geometry).toEqual([[[728, 3368, 0], [728, 3368, 1000]]]);
+});
+
+test('measures lineMetrics on the ground when a line has heights', () => {
+    const index = new GeoJSONVT({type: 'LineString', coordinates: [[0.25, 0.25, 0], [0.75, 0.25, 10000000]]}, {coordinates: 'unitSquare', wrap: false, height: true, lineMetrics: true, buffer: 0});
+
+    expect(index.getTile(1, 1, 0).features[0].tags).toEqual({geojsonvt_clip_start: 0.5, geojsonvt_clip_end: 1});
+});
+
 test('getData returns the heights, after an update too', () => {
     const line: GeoJSON.Feature = {type: 'Feature', id: 'line', properties: {}, geometry: {type: 'LineString', coordinates: [[0.25, 0.5, 10], [0.75, 0.5]]}};
     const point: GeoJSON.Feature = {type: 'Feature', id: 'point', properties: {}, geometry: {type: 'Point', coordinates: [0.5, 0.5, 20]}};

@@ -82,9 +82,10 @@ export type GeoJSONVTOptions = {
      * With `true`, every position `getTile` returns is `[x, y, height]`, and `getData` returns the heights too.
      * A position without a height gets 0, and a cluster gets the average height of its points. Where a line is cut
      * at the edge of a tile, the height is interpolated. Simplification measures height along with x and y, so a
-     * position is kept when leaving it out would move the line by more than `tolerance` in any direction. It takes
-     * heights as meters, and a meter of height to be as long as a meter on the ground at the equator, whatever the
-     * latitude or the `coordinates`. Heights are held as 32-bit floats.
+     * position is kept when leaving it out would move the line by more than `tolerance` in any direction, and a
+     * line is kept when it is longer than `tolerance` with its climb counted. It takes heights as meters, and a
+     * meter of height to be as long as a meter on the ground at the equator, whatever the latitude or the
+     * `coordinates`. Heights are held as 32-bit floats.
      * @default false
      */
     height?: boolean;
@@ -119,8 +120,9 @@ export type GeoJSONToTileOptions = GeoJSONVTOptions & {
  * the position matters when the line is simplified.
  *
  * A MultiPoint is only its positions. A line or polygon has two values before the positions of each ring: how many
- * positions the ring has, and its size. The size is the length of a line and the area of a polygon ring, and
- * the ring is a hole of the ring before it when the size is negative, see `isHole`.
+ * positions the ring has, and its size. The size is the length of a line, which counts height when the line has
+ * heights, and the area of a polygon ring. The ring is a hole of the ring before it when the size is negative,
+ * see `isHole`.
  */
 export type GeoJSONVTSourceCoords = Float64Array;
 
@@ -172,7 +174,7 @@ export type GeoJSONVTInternalLineStringFeature = PartialGeoJSONVTFeature & {
      */
     end?: number;
     /**
-     * With `lineMetrics`, the length of the whole line.
+     * With `lineMetrics`, the length of the whole line on the ground.
      */
     size?: number;
 };

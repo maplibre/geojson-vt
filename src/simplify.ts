@@ -4,7 +4,7 @@ import {toHeightIndex} from './feature';
  * How much of the width of the world a meter of height is. It is the size of a meter on the ground at the equator,
  * which is close enough to weigh height against x and y.
  */
-const WORLD_PER_METER = 1 / 40075016.686;
+export const WORLD_PER_METER = 1 / 40075016.686;
 
 /**
  * calculate simplification data using optimized Douglas-Peucker algorithm

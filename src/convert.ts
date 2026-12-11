@@ -1,5 +1,5 @@
 
-import {simplify} from './simplify';
+import {simplify, WORLD_PER_METER} from './simplify';
 import {createHeights, createFeature, createPointFeature, toHeightIndex} from './feature';
 import {getWorldCoordinateHelper, type WorldCoordinateHelper} from './world-coordinate-helper';
 import type {GeoJSONVTInternalFeature, GeoJSONVTOptions, GeoJSONVTSourceCoords} from './definitions';
@@ -144,9 +144,23 @@ function convertLineStringFeature(features: GeoJSONVTInternalFeature[], id: numb
     const feature = createFeature(id, 'LineString', out, properties, heights);
     if (options.lineMetrics) {
         feature.start = 0;
-        feature.end = feature.size = out[1];
+        feature.end = feature.size = heights ? calculateGroundLength(out) : out[1];
     }
     features.push(feature);
+}
+
+/**
+ * The length of a line in x and y only, which line metrics are measured in. The length stored in `out[1]` counts
+ * height when the line has heights.
+ */
+function calculateGroundLength(out: GeoJSONVTSourceCoords): number {
+    let length = 0;
+    for (let i = 5; i < out.length; i += 3) {
+        const dx = out[i] - out[i - 3];
+        const dy = out[i + 1] - out[i - 2];
+        length += Math.sqrt(dx * dx + dy * dy);
+    }
+    return length;
 }
 
 /**
@@ -194,7 +208,7 @@ function toHoleSize(size: number): number {
  */
 function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index: number, tolerance: number, isPolygon: boolean, isOuter: boolean, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float32Array): number {
     const first = index + 2;
-    let x0, y0;
+    let x0, y0, h0;
     let size = 0;
     let next = first;
 
@@ -204,18 +218,20 @@ function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index
 
         out[next] = x;
         out[next + 1] = y;
-        if (heights) heights[toHeightIndex(next)] = ring[j][2] || 0;
+        const h = heights ? ring[j][2] || 0 : 0;
+        if (heights) heights[toHeightIndex(next)] = h;
         next += 3;
 
         if (j > 0) {
             if (isPolygon) {
                 size += (x0 * y - x * y0) / 2; // area
             } else {
-                size += Math.sqrt(Math.pow(x - x0, 2) + Math.pow(y - y0, 2)); // length
+                size += Math.sqrt(Math.pow(x - x0, 2) + Math.pow(y - y0, 2) + Math.pow((h - h0) * WORLD_PER_METER, 2)); // length
             }
         }
         x0 = x;
         y0 = y;
+        h0 = h;
     }
 
     const last = next - 3;
