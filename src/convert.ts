@@ -67,7 +67,7 @@ function featureToInternal(features: GeoJSONVTInternalFeature[], geojson: GeoJSO
 
     switch (geojson.geometry.type) {
         case 'Point':
-            features.push(createPointFeature(id, worldCoordinateHelper.projectX(geojson.geometry.coordinates[0]), worldCoordinateHelper.projectY(geojson.geometry.coordinates[1]), geojson.properties, options.height ? geojson.geometry.coordinates[2] || 0 : undefined));
+            features.push(createPointFeature(id, worldCoordinateHelper.projectX(geojson.geometry.coordinates[0]), worldCoordinateHelper.projectY(geojson.geometry.coordinates[1]), geojson.properties, options.height ? (geojson.geometry.coordinates[2] || 0) * options.heightScale : undefined));
             return;
 
         case 'MultiPoint':
@@ -129,7 +129,7 @@ function convertMultiPointFeature(features: GeoJSONVTInternalFeature[], id: numb
     for (let i = 0; i < geom.coordinates.length; i++) {
         out[i * 3] = worldCoordinateHelper.projectX(geom.coordinates[i][0]);
         out[i * 3 + 1] = worldCoordinateHelper.projectY(geom.coordinates[i][1]);
-        if (heights) heights[toHeightIndex(i * 3)] = geom.coordinates[i][2] || 0;
+        if (heights) heights[toHeightIndex(i * 3)] = (geom.coordinates[i][2] || 0) * options.heightScale;
     }
     features.push(createFeature(id, 'MultiPoint', out, properties, heights));
 }
@@ -139,7 +139,7 @@ function convertLineStringFeature(features: GeoJSONVTInternalFeature[], id: numb
 
     const out = new Float64Array(2 + line.length * 3);
     const heights = options.height ? createHeights(out) : undefined;
-    convertRing(line, out, 0, tolerance, false, false, worldCoordinateHelper, heights);
+    convertRing(line, out, 0, tolerance, false, false, worldCoordinateHelper, heights, options.heightScale);
 
     const feature = createFeature(id, 'LineString', out, properties, heights);
     if (options.lineMetrics) {
@@ -170,7 +170,7 @@ function convertRingsFeature(features: GeoJSONVTInternalFeature[], id: number | 
         let isOuter = true;
         for (const ring of rings) {
             if (!ring.length) continue;
-            index = convertRing(ring, out, index, tolerance, isPolygon, isOuter, worldCoordinateHelper, heights);
+            index = convertRing(ring, out, index, tolerance, isPolygon, isOuter, worldCoordinateHelper, heights, options.heightScale);
             isOuter = false;
         }
     }
@@ -192,7 +192,7 @@ function toHoleSize(size: number): number {
  * Writes a ring and the two values before it, see {@link GeoJSONVTSourceCoords}.
  * @returns where the next ring starts
  */
-function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index: number, tolerance: number, isPolygon: boolean, isOuter: boolean, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float32Array): number {
+function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index: number, tolerance: number, isPolygon: boolean, isOuter: boolean, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float32Array, heightScale?: number): number {
     const first = index + 2;
     let x0, y0;
     let size = 0;
@@ -204,7 +204,7 @@ function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index
 
         out[next] = x;
         out[next + 1] = y;
-        if (heights) heights[toHeightIndex(next)] = ring[j][2] || 0;
+        if (heights) heights[toHeightIndex(next)] = (ring[j][2] || 0) * heightScale;
         next += 3;
 
         if (j > 0) {
@@ -220,7 +220,7 @@ function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index
 
     const last = next - 3;
     out[first + 2] = 1;
-    if (tolerance > 0) simplify(out, first, last, tolerance);
+    if (tolerance > 0) simplify(out, first, last, tolerance, heights);
     out[last + 2] = 1;
 
     out[index] = ring.length;

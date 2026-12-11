@@ -1,21 +1,31 @@
+import {toHeightIndex} from './feature';
+
+/**
+ * How much of the width of the world a meter of height is. It is the size of a meter on the ground at the equator,
+ * which is close enough to weigh height against x and y.
+ */
+const WORLD_PER_METER = 1 / 40075016.686;
+
 /**
  * calculate simplification data using optimized Douglas-Peucker algorithm
  * @param coords - flat array of coordinates
  * @param first - index of the first coordinate in the segment
  * @param last - index of the last coordinate in the segment
  * @param sqTolerance - square tolerance value
+ * @param heights - the height of each position in meters, see `toHeightIndex`. With it, a position is measured
+ * in three dimensions.
  */
-export function simplify(coords: number[] | Float64Array, first: number, last: number, sqTolerance: number) {
+export function simplify(coords: number[] | Float64Array, first: number, last: number, sqTolerance: number, heights?: Float32Array) {
     const stack = [first, last];
 
     while (stack.length) {
         last = stack.pop();
         first = stack.pop();
-        simplifySegment(coords, first, last, sqTolerance, stack);
+        simplifySegment(coords, first, last, sqTolerance, stack, heights);
     }
 }
 
-function simplifySegment(coords: number[] | Float64Array, first: number, last: number, sqTolerance: number, stack: number[]) {
+function simplifySegment(coords: number[] | Float64Array, first: number, last: number, sqTolerance: number, stack: number[], heights?: Float32Array) {
     let maxSqDist = sqTolerance;
     const mid = first + ((last - first) >> 1);
     let minPosToMid = last - first;
@@ -25,9 +35,11 @@ function simplifySegment(coords: number[] | Float64Array, first: number, last: n
     const ay = coords[first + 1];
     const bx = coords[last];
     const by = coords[last + 1];
+    const az = heights ? heights[toHeightIndex(first)] * WORLD_PER_METER : 0;
+    const bz = heights ? heights[toHeightIndex(last)] * WORLD_PER_METER : 0;
 
     for (let i = first + 3; i < last; i += 3) {
-        const d = getSqSegDist(coords[i], coords[i + 1], ax, ay, bx, by);
+        const d = getSqSegDist(coords[i], coords[i + 1], heights ? heights[toHeightIndex(i)] * WORLD_PER_METER : 0, ax, ay, az, bx, by, bz);
 
         if (d > maxSqDist) {
             index = i;
@@ -55,34 +67,41 @@ function simplifySegment(coords: number[] | Float64Array, first: number, last: n
 }
 
 /**
- * Claculates the square distance from a point to a segment
+ * Calculates the square distance from a point to a segment, in three dimensions
  * @param px - x coordinate of the point
  * @param py - y coordinate of the point
+ * @param pz - z coordinate of the point
  * @param x - x coordinate of the first segment endpoint
  * @param y - y coordinate of the first segment endpoint
+ * @param z - z coordinate of the first segment endpoint
  * @param bx - x coordinate of the second segment endpoint
  * @param by - y coordinate of the second segment endpoint
+ * @param bz - z coordinate of the second segment endpoint
  * @returns square distance from a point to a segment
  */
-function getSqSegDist(px: number, py: number, x: number, y: number, bx: number, by: number): number {
+function getSqSegDist(px: number, py: number, pz: number, x: number, y: number, z: number, bx: number, by: number, bz: number): number {
     let dx = bx - x;
     let dy = by - y;
+    let dz = bz - z;
 
-    if (dx !== 0 || dy !== 0) {
-        const t = ((px - x) * dx + (py - y) * dy) / (dx * dx + dy * dy);
+    if (dx !== 0 || dy !== 0 || dz !== 0) {
+        const t = ((px - x) * dx + (py - y) * dy + (pz - z) * dz) / (dx * dx + dy * dy + dz * dz);
 
         if (t > 1) {
             x = bx;
             y = by;
+            z = bz;
 
         } else if (t > 0) {
             x += dx * t;
             y += dy * t;
+            z += dz * t;
         }
     }
 
     dx = px - x;
     dy = py - y;
+    dz = pz - z;
 
-    return dx * dx + dy * dy;
+    return dx * dx + dy * dy + dz * dz;
 }

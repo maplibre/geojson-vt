@@ -89,3 +89,14 @@ test('does not throw max call stack error when splitting off one vertex at a tim
     }
     expect(kept).toBe(n - 2);
 });
+
+test('keeps a position that is off the line in height only', () => {
+    const coords = [0, 0, 0, 0.5, 0, 0, 1, 0, 0];
+
+    simplify(coords, 0, 6, 0.01 * 0.01);
+    expect(coords[5]).toBe(0);
+
+    // 4,007,501.6686 m is a tenth of the width of the world
+    simplify(coords, 0, 6, 0.01 * 0.01, new Float32Array([0, 4007501.6686, 0]));
+    expect(coords[5]).toBeCloseTo(0.1 * 0.1);
+});
