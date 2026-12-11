@@ -100,3 +100,10 @@ test('keeps a position that is off the line in height only', () => {
     simplify(coords, 0, 6, 0.01 * 0.01, new Float32Array([0, 4007501.6686, 0]));
     expect(coords[5]).toBeCloseTo(0.1 * 0.1);
 });
+
+test('measures a position with a height from the end of the segment it lies past', () => {
+    const coords = [0, 0, 0, 2, 0, 0, 1, 0, 0];
+
+    simplify(coords, 0, 6, 0.01 * 0.01, new Float32Array(3));
+    expect(coords[5]).toBe(1);
+});

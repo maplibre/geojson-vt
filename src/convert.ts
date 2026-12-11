@@ -1,7 +1,7 @@
 
-import {simplify, WORLD_PER_METER} from './simplify';
+import {simplify} from './simplify';
 import {createHeights, createFeature, createPointFeature, toHeightIndex} from './feature';
-import {getWorldCoordinateHelper, type WorldCoordinateHelper} from './world-coordinate-helper';
+import {getWorldCoordinateHelper, WORLD_PER_METER, type WorldCoordinateHelper} from './world-coordinate-helper';
 import type {GeoJSONVTInternalFeature, GeoJSONVTOptions, GeoJSONVTSourceCoords} from './definitions';
 
 const MAX_GEOMETRY_COLLECTION_DEPTH = 1024;

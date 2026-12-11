@@ -1,6 +1,12 @@
 import type {GeoJSONVTCoordinatesType} from './definitions';
 
 /**
+ * How much of the width of the world a meter of height is. It is the size of a meter on the ground at the equator,
+ * which is close enough to weigh height against x and y.
+ */
+export const WORLD_PER_METER = 1 / 40075016.686;
+
+/**
  * How the positions of the input relate to the world square the tiles cover, in which x and y run from 0 to 1.
  */
 export interface WorldCoordinateHelper {
