@@ -83,9 +83,10 @@ export type GeoJSONVTOptions = {
      * A position without a height gets 0, and a cluster gets the average height of its points. Where a line is cut
      * at the edge of a tile, the height is interpolated. Simplifying a line measures height along with x and y, so a
      * position is kept when leaving it out would move the line by more than `tolerance` in any direction, and a
-     * line is kept when it is longer than `tolerance` with its climb counted. It takes heights as meters, and a
-     * meter of height to be as long as a meter on the ground at the equator, whatever the latitude or the
-     * `coordinates`. Simplifying a polygon only looks at x and y. Heights are held as 32-bit floats.
+     * line is kept when it is longer than `tolerance` with its climb counted. `lineMetrics` counts the climb too.
+     * It takes heights as meters, and a meter of height to be as long as a meter on the ground at the equator,
+     * whatever the latitude or the `coordinates`. Simplifying a polygon only looks at x and y. Heights are held
+     * as 32-bit floats.
      * @default false
      */
     height?: boolean;
@@ -174,7 +175,7 @@ export type GeoJSONVTInternalLineStringFeature = PartialGeoJSONVTFeature & {
      */
     end?: number;
     /**
-     * With `lineMetrics`, the length of the whole line on the ground.
+     * With `lineMetrics`, the length of the whole line, which counts height when the line has heights.
      */
     size?: number;
 };

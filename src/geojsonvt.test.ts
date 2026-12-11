@@ -655,10 +655,13 @@ test('simplifies a polygon in x and y only, whatever its heights', () => {
     expect(index.getTile(6, 32, 31).features[0].geometry[0]).toHaveLength(5);
 });
 
-test('measures lineMetrics on the ground when a line has heights', () => {
-    const index = new GeoJSONVT({type: 'LineString', coordinates: [[0.25, 0.25, 0], [0.75, 0.25, 10000000]]}, {coordinates: 'unitSquare', wrap: false, height: true, lineMetrics: true, buffer: 0});
+test('measures lineMetrics along the climb of a line with heights', () => {
+    // 0.3 of the world flat, then 0.3 across while climbing 0.4 of its width, which is 0.5 along the line
+    const index = new GeoJSONVT({type: 'LineString', coordinates: [[0.2, 0.25, 0], [0.5, 0.25, 0], [0.8, 0.25, 0.4 * 40075016.686]]}, {coordinates: 'unitSquare', wrap: false, height: true, lineMetrics: true, buffer: 0});
 
-    expect(index.getTile(1, 1, 0).features[0].tags).toEqual({geojsonvt_clip_start: 0.5, geojsonvt_clip_end: 1});
+    const {tags} = index.getTile(1, 1, 0).features[0];
+    expect(tags.geojsonvt_clip_start).toBeCloseTo(0.3 / 0.8);
+    expect(tags.geojsonvt_clip_end).toBe(1);
 });
 
 test('getData returns the heights, after an update too', () => {

@@ -144,23 +144,9 @@ function convertLineStringFeature(features: GeoJSONVTInternalFeature[], id: numb
     const feature = createFeature(id, 'LineString', out, properties, heights);
     if (options.lineMetrics) {
         feature.start = 0;
-        feature.end = feature.size = heights ? calculateGroundLength(out) : out[1];
+        feature.end = feature.size = out[1];
     }
     features.push(feature);
-}
-
-/**
- * The length of a line in x and y only, which line metrics are measured in. The length stored in `out[1]` counts
- * height when the line has heights.
- */
-function calculateGroundLength(out: GeoJSONVTSourceCoords): number {
-    let length = 0;
-    for (let i = 5; i < out.length; i += 3) {
-        const dx = out[i] - out[i - 3];
-        const dy = out[i + 1] - out[i - 2];
-        length += Math.sqrt(dx * dx + dy * dy);
-    }
-    return length;
 }
 
 /**
@@ -218,7 +204,8 @@ function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index
 
         out[next] = x;
         out[next + 1] = y;
-        const h = heights ? ring[j][2] || 0 : 0;
+        // rounded the way `heights` holds it, so that clipping measures the same length for line metrics
+        const h = heights ? Math.fround(ring[j][2] || 0) : 0;
         if (heights) heights[toHeightIndex(next)] = h;
         next += 3;
 
