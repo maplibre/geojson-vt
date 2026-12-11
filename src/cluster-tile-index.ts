@@ -20,6 +20,10 @@ export type KDBushWithData = KDBush & {
      * The other values of each point or cluster, at the `OFFSET_` positions.
      */
     flatData: Int32Array;
+    /**
+     * With `height`, the height of each point, and the average height of the points of each cluster.
+     */
+    flatHeights?: Float32Array;
 };
 
 export const defaultClusterOptions: Required<SuperclusterOptions> = {
@@ -202,6 +206,7 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
         // generate a cluster object for each point and index input points into a KD-tree
         const coords = new Int32Array(points.length * 2);
         const data = new Int32Array(points.length * stride);
+        const heights = this.options.height ? new Float32Array(points.length) : undefined;
         let numItems = 0;
 
         for (let i = 0; i < points.length; i++) {
@@ -216,9 +221,10 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
             data[k + OFFSET_ID] = i; // index of the source feature in the original input array
             data[k + OFFSET_PARENT] = -1; // parent cluster id
             data[k + OFFSET_NUM] = 1; // number of points in a cluster
+            if (heights) heights[numItems] = p.height;
             numItems++;
         }
-        let tree = this.trees[maxZoom + 1] = this.createTree(coords, data, numItems);
+        let tree = this.trees[maxZoom + 1] = this.createTree(coords, data, numItems, heights);
 
         if (log) console.timeEnd(timerId);
 
@@ -226,14 +232,15 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
         // results in a cluster hierarchy across zoom levels
         const nextCoords = new Int32Array(numItems * 2);
         const nextData = new Int32Array(numItems * stride);
+        const nextHeights = heights && new Float32Array(numItems);
         for (let z = maxZoom; z >= minZoom; z--) {
             const now = Date.now();
 
-            const nextNumItems = this.cluster(tree, z, nextCoords, nextData);
+            const nextNumItems = this.cluster(tree, z, nextCoords, nextData, nextHeights);
 
             if (!this.isSameAsTree(tree, nextData, nextNumItems)) {
                 // create a new set of clusters for the zoom and index them with a KD-tree
-                tree = this.createTree(nextCoords.slice(0, nextNumItems * 2), nextData.slice(0, nextNumItems * stride), nextNumItems);
+                tree = this.createTree(nextCoords.slice(0, nextNumItems * 2), nextData.slice(0, nextNumItems * stride), nextNumItems, nextHeights?.slice(0, nextNumItems));
             }
             this.trees[z] = tree;
 
@@ -312,7 +319,7 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
         const clusters: ClusterOrPointFeatureInternal[] = [];
         for (const id of ids) {
             const k = this.stride * id;
-            clusters.push(data[k + OFFSET_NUM] > 1 ? getClusterFeature(coords, id, data, k, this.clusterProps) : this.points[data[k + OFFSET_ID]]);
+            clusters.push(data[k + OFFSET_NUM] > 1 ? getClusterFeature(coords, id, data, k, this.clusterProps, tree.flatHeights?.[id]) : this.points[data[k + OFFSET_ID]]);
         }
         return clusters;
     }
@@ -341,7 +348,7 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
         for (const id of ids) {
             const k = id * this.stride;
             if (data[k + OFFSET_PARENT] === clusterId) {
-                children.push(data[k + OFFSET_NUM] > 1 ? getClusterGeoJSON(coords, id, data, k, this.clusterProps, this.worldCoordinateHelper) : featureToGeoJSON(this.points[data[k + OFFSET_ID]], this.worldCoordinateHelper) as GeoJSON.Feature<GeoJSON.Point>);
+                children.push(data[k + OFFSET_NUM] > 1 ? getClusterGeoJSON(coords, id, data, k, this.clusterProps, this.worldCoordinateHelper, tree.flatHeights?.[id]) : featureToGeoJSON(this.points[data[k + OFFSET_ID]], this.worldCoordinateHelper) as GeoJSON.Feature<GeoJSON.Point>);
             }
         }
 
@@ -442,12 +449,13 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
         return skipped;
     }
 
-    private createTree(coords: Int32Array, data: Int32Array, numItems: number): KDBushWithData {
+    private createTree(coords: Int32Array, data: Int32Array, numItems: number, heights?: Float32Array): KDBushWithData {
         const tree = new KDBush(numItems, this.options.nodeSize, Int32Array) as unknown as KDBushWithData;
         for (let i = 0; i < numItems; i++) tree.add(coords[i * 2], coords[i * 2 + 1]);
         tree.finish();
         tree.flatCoords = coords;
         tree.flatData = data;
+        tree.flatHeights = heights;
         tree.data = null; // clear original data to free memory as it isn't used later on.
         return tree;
     }
@@ -475,7 +483,6 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
             let tags: GeoJSON.GeoJsonProperties | ClusterProperties;
             let px: number;
             let py: number;
-            let height = this.options.height ? 0 : undefined;
             if (isCluster) {
                 tags = getClusterProperties(data, k, this.clusterProps);
                 px = decode(coords[i * 2]);
@@ -485,7 +492,6 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
                 tags = p.tags;
                 px = p.x;
                 py = p.y;
-                height = p.height;
             }
 
             const f: GeoJSONVTFeature<GeoJSONVTPosition> = {
@@ -493,7 +499,7 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
                 geometry: [toPosition(
                     Math.round(this.options.extent * (px * z2 - x)),
                     Math.round(this.options.extent * (py * z2 - y)),
-                    height
+                    tree.flatHeights?.[i]
                 )],
                 tags
             };
@@ -519,15 +525,16 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
     }
 
     /**
-     * Clusters the points of a tree on a zoom level, writing the result to `nextCoords` and `nextData`.
+     * Clusters the points of a tree on a zoom level, writing the result to `nextCoords`, `nextData` and `nextHeights`.
      * @returns the number of points and clusters written
      */
-    private cluster(tree: KDBushWithData, zoom: number, nextCoords: Int32Array, nextData: Int32Array): number {
+    private cluster(tree: KDBushWithData, zoom: number, nextCoords: Int32Array, nextData: Int32Array, nextHeights?: Float32Array): number {
         const {radius, extent, reduce, minPoints, maxZoom} = this.options;
         const r = radius / (extent * Math.pow(2, zoom)) * SCALE;
         const notProcessed = maxZoom + 1;
         const coords = tree.flatCoords;
         const data = tree.flatData;
+        const heights = tree.flatHeights;
         const stride = this.stride;
         const neighborIds = new Uint32Array(tree.numItems);
         let nextNumItems = 0;
@@ -558,6 +565,7 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
             if (numPoints > numPointsOrigin && numPoints >= minPoints) {
                 let wx = x * numPointsOrigin;
                 let wy = y * numPointsOrigin;
+                let weightedHeight = heights ? heights[index] * numPointsOrigin : 0;
 
                 let clusterProperties: Record<string, unknown> | undefined;
                 let clusterPropIndex = -1;
@@ -575,6 +583,7 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
                     const numPoints2 = data[k + OFFSET_NUM];
                     wx += coords[neighborIndex * 2] * numPoints2; // accumulate coordinates for calculating weighted center
                     wy += coords[neighborIndex * 2 + 1] * numPoints2;
+                    if (heights) weightedHeight += heights[neighborIndex] * numPoints2;
 
                     data[k + OFFSET_PARENT] = id;
 
@@ -591,6 +600,7 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
                 data[i + OFFSET_PARENT] = id;
                 nextCoords[nextNumItems * 2] = Math.round(wx / numPoints);
                 nextCoords[nextNumItems * 2 + 1] = Math.round(wy / numPoints);
+                if (nextHeights) nextHeights[nextNumItems] = weightedHeight / numPoints;
                 const next = nextNumItems * stride;
                 nextData[next + OFFSET_ZOOM] = notProcessed;
                 nextData[next + OFFSET_ID] = id;
@@ -602,6 +612,7 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
             } else { // left points as unclustered
                 nextCoords[nextNumItems * 2] = x;
                 nextCoords[nextNumItems * 2 + 1] = y;
+                if (nextHeights) nextHeights[nextNumItems] = heights[index];
                 for (let j = 0; j < stride; j++) nextData[nextNumItems * stride + j] = data[i + j];
                 nextNumItems++;
 
@@ -613,6 +624,7 @@ export class ClusterTileIndex<TOptions extends SuperclusterOptions = Supercluste
                         data[k + OFFSET_ZOOM] = zoom;
                         nextCoords[nextNumItems * 2] = coords[neighborIndex * 2];
                         nextCoords[nextNumItems * 2 + 1] = coords[neighborIndex * 2 + 1];
+                        if (nextHeights) nextHeights[nextNumItems] = heights[neighborIndex];
                         for (let j = 0; j < stride; j++) nextData[nextNumItems * stride + j] = data[k + j];
                         nextNumItems++;
                     }
@@ -651,24 +663,18 @@ function createOptions(options?: SuperclusterOptions): Required<SuperclusterOpti
     return result;
 }
 
-function getClusterFeature(coords: Int32Array, index: number, data: Int32Array, i: number, clusterProps: Record<string, unknown>[]): ClusterFeatureInternal {
-    return {
-        id: data[i + OFFSET_ID],
-        type: 'Point',
-        tags: getClusterProperties(data, i, clusterProps),
-        x: decode(coords[index * 2]),
-        y: decode(coords[index * 2 + 1])
-    };
+function getClusterFeature(coords: Int32Array, index: number, data: Int32Array, i: number, clusterProps: Record<string, unknown>[], height?: number): ClusterFeatureInternal {
+    return createPointFeature(data[i + OFFSET_ID], decode(coords[index * 2]), decode(coords[index * 2 + 1]), getClusterProperties(data, i, clusterProps), height) as ClusterFeatureInternal;
 }
 
-function getClusterGeoJSON(coords: Int32Array, index: number, data: Int32Array, i: number, clusterProps: Record<string, unknown>[], worldCoordinateHelper: WorldCoordinateHelper): ClusterFeature {
+function getClusterGeoJSON(coords: Int32Array, index: number, data: Int32Array, i: number, clusterProps: Record<string, unknown>[], worldCoordinateHelper: WorldCoordinateHelper, height?: number): ClusterFeature {
     return {
         type: 'Feature',
         id: data[i + OFFSET_ID],
         properties: getClusterProperties(data, i, clusterProps),
         geometry: {
             type: 'Point',
-            coordinates: [worldCoordinateHelper.unprojectX(decode(coords[index * 2])), worldCoordinateHelper.unprojectY(decode(coords[index * 2 + 1]))]
+            coordinates: toPosition(worldCoordinateHelper.unprojectX(decode(coords[index * 2])), worldCoordinateHelper.unprojectY(decode(coords[index * 2 + 1])), height)
         }
     };
 }

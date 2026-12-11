@@ -622,7 +622,7 @@ test('keeps the heights of points copied across the antimeridian and cut at the 
     ]);
 });
 
-test('returns the height of a clustered point, and 0 for a cluster', () => {
+test('returns the height of a clustered point, and the average height of its points for a cluster', () => {
     const index = new GeoJSONVT({type: 'GeometryCollection', geometries: [
         {type: 'Point', coordinates: [0.25, 0.25, 10]},
         {type: 'Point', coordinates: [0.25, 0.25, 20]},
@@ -631,7 +631,7 @@ test('returns the height of a clustered point, and 0 for a cluster', () => {
 
     index.updateClusterOptions(true, {radius: 20});
 
-    expect(index.getTile(0, 0, 0).features.map(feature => feature.geometry)).toEqual([[[128, 128, 0]], [[384, 384, 30]]]);
+    expect(index.getTile(0, 0, 0).features.map(feature => feature.geometry)).toEqual([[[128, 128, 15]], [[384, 384, 30]]]);
 });
 
 test('getData returns the heights, after an update too', () => {

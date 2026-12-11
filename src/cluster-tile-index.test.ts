@@ -14,7 +14,7 @@ test('generates clusters properly', () => {
     expect(tile?.features).toEqual(placesTile.features);
 });
 
-test('returns the height of a loaded point, and 0 for a cluster', () => {
+test('returns the height of a loaded point, and the average height of its points for a cluster', () => {
     const index = new ClusterTileIndex({coordinates: 'unitSquare', wrap: false, radius: 20, height: true});
     index.load([
         {type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [0.25, 0.25, 10]}},
@@ -22,7 +22,22 @@ test('returns the height of a loaded point, and 0 for a cluster', () => {
         {type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [0.75, 0.75, 30]}}
     ]);
 
-    expect(index.getTile(0, 0, 0).features.map(feature => feature.geometry)).toEqual([[[128, 128, 0]], [[384, 384, 30]]]);
+    expect(index.getTile(0, 0, 0).features.map(feature => feature.geometry)).toEqual([[[128, 128, 15]], [[384, 384, 30]]]);
+    expect(index.getClusters([0, 0, 1, 1], 0).map(feature => feature.geometry.coordinates)).toEqual([[0.25, 0.25, 15], [0.75, 0.75, 30]]);
+});
+
+test('weights the height of a cluster of clusters by their point counts', () => {
+    const index = new ClusterTileIndex({coordinates: 'unitSquare', wrap: false, radius: 40, maxZoom: 1, height: true});
+    index.load([
+        {type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [0.2, 0.25, 0]}},
+        {type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [0.2, 0.25, 0]}},
+        {type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [0.2, 0.25, 0]}},
+        {type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [0.25, 0.25, 40]}}
+    ]);
+
+    expect(index.getTile(1, 0, 0).features.map(feature => feature.geometry[0][2])).toEqual([0, 40]);
+    expect(index.getTile(0, 0, 0).features.map(feature => feature.geometry[0][2])).toEqual([10]);
+    expect(index.getChildren(index.getTile(0, 0, 0).features[0].id as number).map(feature => feature.geometry.coordinates[2])).toEqual([0, 40]);
 });
 
 test('supports minPoints option', () => {
