@@ -649,6 +649,12 @@ test('keeps a line that climbs over a short distance once the climb is longer th
     expect(index.getTile(6, 32, 31).features[0].geometry).toEqual([[[728, 3368, 0], [728, 3368, 1000]]]);
 });
 
+test('simplifies a polygon in x and y only, whatever its heights', () => {
+    const index = new GeoJSONVT({type: 'Polygon', coordinates: [[[1, 1, 0], [2, 1, 1000], [3, 1, 0], [3, 3, 0], [1, 3, 0], [1, 1, 0]]]}, {height: true});
+
+    expect(index.getTile(6, 32, 31).features[0].geometry[0]).toHaveLength(5);
+});
+
 test('measures lineMetrics on the ground when a line has heights', () => {
     const index = new GeoJSONVT({type: 'LineString', coordinates: [[0.25, 0.25, 0], [0.75, 0.25, 10000000]]}, {coordinates: 'unitSquare', wrap: false, height: true, lineMetrics: true, buffer: 0});
 

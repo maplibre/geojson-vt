@@ -236,7 +236,7 @@ function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index
 
     const last = next - 3;
     out[first + 2] = 1;
-    if (tolerance > 0) simplify(out, first, last, tolerance, heights);
+    if (tolerance > 0) simplify(out, first, last, tolerance, isPolygon ? undefined : heights);
     out[last + 2] = 1;
 
     out[index] = ring.length;
