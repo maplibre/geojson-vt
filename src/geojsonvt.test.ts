@@ -642,20 +642,6 @@ test('keeps a height peak on a straight line once it is taller than the toleranc
     expect(index.getTile(6, 32, 31).features[0].geometry[0]).toHaveLength(3);
 });
 
-test('heightScale turns the heights into meters', () => {
-    const index = new GeoJSONVT({type: 'GeometryCollection', geometries: [
-        {type: 'Point', coordinates: [0.25, 0.25, 100]},
-        {type: 'MultiPoint', coordinates: [[0.5, 0.25, 200]]},
-        {type: 'LineString', coordinates: [[0.25, 0.75, 300], [0.75, 0.75, 400]]}
-    ]}, {coordinates: 'unitSquare', wrap: false, height: true, heightScale: 0.3048});
-
-    expect(index.getTile(0, 0, 0).features.map(feature => feature.geometry)).toEqual([
-        [[1024, 1024, expect.closeTo(30.48, 4)]],
-        [[2048, 1024, expect.closeTo(60.96, 4)]],
-        [[[1024, 3072, expect.closeTo(91.44, 4)], [3072, 3072, expect.closeTo(121.92, 4)]]]
-    ]);
-});
-
 test('getData returns the heights, after an update too', () => {
     const line: GeoJSON.Feature = {type: 'Feature', id: 'line', properties: {}, geometry: {type: 'LineString', coordinates: [[0.25, 0.5, 10], [0.75, 0.5]]}};
     const point: GeoJSON.Feature = {type: 'Feature', id: 'point', properties: {}, geometry: {type: 'Point', coordinates: [0.5, 0.5, 20]}};

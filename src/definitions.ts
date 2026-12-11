@@ -82,18 +82,12 @@ export type GeoJSONVTOptions = {
      * With `true`, every position `getTile` returns is `[x, y, height]`, and `getData` returns the heights too.
      * A position without a height gets 0, and a cluster gets the average height of its points. Where a line is cut
      * at the edge of a tile, the height is interpolated. Simplification measures height along with x and y, so a
-     * position is kept when leaving it out would move the line by more than `tolerance` in any direction.
-     * Heights are held as 32-bit floats.
+     * position is kept when leaving it out would move the line by more than `tolerance` in any direction. It takes
+     * heights as meters, and a meter of height to be as long as a meter on the ground at the equator, whatever the
+     * latitude or the `coordinates`. Heights are held as 32-bit floats.
      * @default false
      */
     height?: boolean;
-    /**
-     * How many meters one unit of height in the input is, such as 0.3048 for feet. Every height is multiplied by it
-     * on the way in, so `getTile` and `getData` return meters. Simplification takes a meter of height to be as
-     * long as a meter on the ground at the equator, whatever the latitude or the `coordinates`.
-     * @default 1
-     */
-    heightScale?: number;
     /**
      * Enable Supercluster for point features. Each position of a MultiPoint feature is clustered as a point of its own.
      * Other geometry types are left out.

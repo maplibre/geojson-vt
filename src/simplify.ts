@@ -39,7 +39,9 @@ function simplifySegment(coords: number[] | Float64Array, first: number, last: n
     const bz = heights ? heights[toHeightIndex(last)] * WORLD_PER_METER : 0;
 
     for (let i = first + 3; i < last; i += 3) {
-        const d = getSqSegDist(coords[i], coords[i + 1], heights ? heights[toHeightIndex(i)] * WORLD_PER_METER : 0, ax, ay, az, bx, by, bz);
+        const d = heights ?
+            getSqSegDist3D(coords[i], coords[i + 1], heights[toHeightIndex(i)] * WORLD_PER_METER, ax, ay, az, bx, by, bz) :
+            getSqSegDist(coords[i], coords[i + 1], ax, ay, bx, by);
 
         if (d > maxSqDist) {
             index = i;
@@ -67,7 +69,40 @@ function simplifySegment(coords: number[] | Float64Array, first: number, last: n
 }
 
 /**
- * Calculates the square distance from a point to a segment, in three dimensions
+ * Calculates the square distance from a point to a segment
+ * @param px - x coordinate of the point
+ * @param py - y coordinate of the point
+ * @param x - x coordinate of the first segment endpoint
+ * @param y - y coordinate of the first segment endpoint
+ * @param bx - x coordinate of the second segment endpoint
+ * @param by - y coordinate of the second segment endpoint
+ * @returns square distance from a point to a segment
+ */
+function getSqSegDist(px: number, py: number, x: number, y: number, bx: number, by: number): number {
+    let dx = bx - x;
+    let dy = by - y;
+
+    if (dx !== 0 || dy !== 0) {
+        const t = ((px - x) * dx + (py - y) * dy) / (dx * dx + dy * dy);
+
+        if (t > 1) {
+            x = bx;
+            y = by;
+
+        } else if (t > 0) {
+            x += dx * t;
+            y += dy * t;
+        }
+    }
+
+    dx = px - x;
+    dy = py - y;
+
+    return dx * dx + dy * dy;
+}
+
+/**
+ * {@link getSqSegDist} in three dimensions, kept apart from it so that lines without heights are as fast as before
  * @param px - x coordinate of the point
  * @param py - y coordinate of the point
  * @param pz - z coordinate of the point
@@ -79,7 +114,7 @@ function simplifySegment(coords: number[] | Float64Array, first: number, last: n
  * @param bz - z coordinate of the second segment endpoint
  * @returns square distance from a point to a segment
  */
-function getSqSegDist(px: number, py: number, pz: number, x: number, y: number, z: number, bx: number, by: number, bz: number): number {
+function getSqSegDist3D(px: number, py: number, pz: number, x: number, y: number, z: number, bx: number, by: number, bz: number): number {
     let dx = bx - x;
     let dy = by - y;
     let dz = bz - z;

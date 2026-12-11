@@ -1,7 +1,7 @@
 ## main
 ### ✨ Features and improvements
 - Add a `height` option that keeps the height of each position through tiling ([#279](https://github.com/maplibre/geojson-vt/issues/279)) (by [@lucaswoj](https://github.com/lucaswoj))
-- Simplify in three dimensions with the `height` option, and add a `heightScale` option for heights that are not in meters (by [@lucaswoj](https://github.com/lucaswoj))
+- Simplify in three dimensions with the `height` option, taking heights as meters (by [@lucaswoj](https://github.com/lucaswoj))
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes

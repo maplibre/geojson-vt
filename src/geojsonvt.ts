@@ -23,8 +23,7 @@ export const defaultOptions: GeoJSONVTOptions = {
     debug: 0,
     coordinates: 'lngLat',
     wrap: true,
-    height: false,
-    heightScale: 1
+    height: false
 };
 
 /**

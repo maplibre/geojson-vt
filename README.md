@@ -67,7 +67,6 @@ var tileIndex = new GeoJSONVT(data, {
 	coordinates: 'lngLat', // 'lngLat', projected with web mercator, or 'unitSquare', x and y from 0 to 1 taken as they are
 	wrap: true,            // whether the world wraps around the antimeridian
 	height: false,         // whether to keep the height of each position, so that getTile returns [x, y, height]
-	heightScale: 1,        // meters per unit of height in the input, such as 0.3048 for feet
 	indexMaxZoom: 5,       // max zoom in the initial tile index
 	indexMaxPoints: 100000 // max number of points per tile in the index
 });
