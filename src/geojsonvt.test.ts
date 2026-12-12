@@ -664,7 +664,7 @@ test('measures lineMetrics along the climb of a line with heights', () => {
     expect(tags.geojsonvt_clip_start).toBeCloseTo(0.3 / 0.8);
     expect(tags.geojsonvt_clip_end).toBe(1);
 
-    // cut 0.25 of the way across the climb, which is 0.25 / 0.3 of its 0.5
+    // this tile ends 0.25 into the 0.3 the climb goes across, which is 0.25 / 0.3 of its 0.5
     expect(index.getTile(2, 2, 1).features[0].tags.geojsonvt_clip_end).toBeCloseTo((0.3 + 0.5 * 0.25 / 0.3) / 0.8);
 });
 

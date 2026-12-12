@@ -1,8 +1,8 @@
 import type {GeoJSONVTCoordinatesType} from './definitions';
 
 /**
- * A height in meters divided by this is its share of the width of the world. That is the size of a meter on the
- * ground at the equator, which is close enough to weigh height against x and y.
+ * The length of the equator, which is the width of the world. Dividing a height in meters by it weighs a meter of
+ * height like a meter on the ground at the equator, which is close enough to measure height against x and y.
  */
 export const EARTH_CIRCUMFERENCE_METERS = 40075016.686;
 
