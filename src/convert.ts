@@ -1,7 +1,7 @@
 
 import {simplify} from './simplify';
 import {createHeights, createFeature, createPointFeature, toHeightIndex} from './feature';
-import {getWorldCoordinateHelper, WORLD_PER_METER, type WorldCoordinateHelper} from './world-coordinate-helper';
+import {getWorldCoordinateHelper, EARTH_CIRCUMFERENCE_METERS, type WorldCoordinateHelper} from './world-coordinate-helper';
 import type {GeoJSONVTInternalFeature, GeoJSONVTOptions, GeoJSONVTSourceCoords} from './definitions';
 
 const MAX_GEOMETRY_COLLECTION_DEPTH = 1024;
@@ -204,16 +204,19 @@ function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index
 
         out[next] = x;
         out[next + 1] = y;
-        // rounded the way `heights` holds it, so that clipping measures the same length for line metrics
-        const h = heights ? Math.fround(ring[j][2] || 0) : 0;
-        if (heights) heights[toHeightIndex(next)] = h;
+        let h = 0;
+        if (heights) {
+            heights[toHeightIndex(next)] = ring[j][2] || 0;
+            // read back as a 32-bit float, so that clipping measures the same length for line metrics
+            h = heights[toHeightIndex(next)];
+        }
         next += 3;
 
         if (j > 0) {
             if (isPolygon) {
                 size += (x0 * y - x * y0) / 2; // area
             } else {
-                size += Math.sqrt(Math.pow(x - x0, 2) + Math.pow(y - y0, 2) + Math.pow((h - h0) * WORLD_PER_METER, 2)); // length
+                size += Math.sqrt(Math.pow(x - x0, 2) + Math.pow(y - y0, 2) + Math.pow((h - h0) / EARTH_CIRCUMFERENCE_METERS, 2)); // length
             }
         }
         x0 = x;

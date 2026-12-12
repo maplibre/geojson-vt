@@ -1,6 +1,7 @@
 
 import {test, expect} from 'vitest';
 import {simplify} from './simplify';
+import {EARTH_CIRCUMFERENCE_METERS} from './world-coordinate-helper';
 
 const points = [
     [0.22455,0.25015],[0.22691,0.24419],[0.23331,0.24145],[0.23498,0.23606],
@@ -96,8 +97,7 @@ test('keeps a position that is off the line in height only', () => {
     simplify(coords, 0, 6, 0.01 * 0.01);
     expect(coords[5]).toBe(0);
 
-    // 4,007,501.6686 m is a tenth of the width of the world
-    simplify(coords, 0, 6, 0.01 * 0.01, new Float32Array([0, 4007501.6686, 0]));
+    simplify(coords, 0, 6, 0.01 * 0.01, new Float32Array([0, 0.1 * EARTH_CIRCUMFERENCE_METERS, 0]));
     expect(coords[5]).toBeCloseTo(0.1 * 0.1);
 });
 

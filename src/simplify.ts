@@ -1,5 +1,5 @@
 import {toHeightIndex} from './feature';
-import {WORLD_PER_METER} from './world-coordinate-helper';
+import {EARTH_CIRCUMFERENCE_METERS} from './world-coordinate-helper';
 
 /**
  * calculate simplification data using optimized Douglas-Peucker algorithm
@@ -30,12 +30,14 @@ function simplifySegment(coords: number[] | Float64Array, first: number, last: n
     const ay = coords[first + 1];
     const bx = coords[last];
     const by = coords[last + 1];
-    const az = heights ? heights[toHeightIndex(first)] * WORLD_PER_METER : 0;
-    const bz = heights ? heights[toHeightIndex(last)] * WORLD_PER_METER : 0;
+    const az = heights ? heights[toHeightIndex(first)] / EARTH_CIRCUMFERENCE_METERS : 0;
+    const bz = heights ? heights[toHeightIndex(last)] / EARTH_CIRCUMFERENCE_METERS : 0;
+
+    let heightIndex = toHeightIndex(first);
 
     for (let i = first + 3; i < last; i += 3) {
         const d = heights ?
-            getSqSegDist3D(coords[i], coords[i + 1], heights[toHeightIndex(i)] * WORLD_PER_METER, ax, ay, az, bx, by, bz) :
+            getSqSegDist3D(coords[i], coords[i + 1], heights[++heightIndex] / EARTH_CIRCUMFERENCE_METERS, ax, ay, az, bx, by, bz) :
             getSqSegDist(coords[i], coords[i + 1], ax, ay, bx, by);
 
         if (d > maxSqDist) {
