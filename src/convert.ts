@@ -1,7 +1,7 @@
 
 import {simplify} from './simplify';
 import {createHeights, createFeature, createPointFeature, toHeightIndex} from './feature';
-import {getWorldCoordinateHelper, type WorldCoordinateHelper} from './world-coordinate-helper';
+import {getWorldCoordinateHelper, EARTH_CIRCUMFERENCE_METERS, type WorldCoordinateHelper} from './world-coordinate-helper';
 import type {GeoJSONVTInternalFeature, GeoJSONVTOptions, GeoJSONVTSourceCoords} from './definitions';
 
 const MAX_GEOMETRY_COLLECTION_DEPTH = 1024;
@@ -194,7 +194,7 @@ function toHoleSize(size: number): number {
  */
 function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index: number, tolerance: number, isPolygon: boolean, isOuter: boolean, worldCoordinateHelper: WorldCoordinateHelper, heights?: Float32Array): number {
     const first = index + 2;
-    let x0, y0;
+    let x0, y0, h0;
     let size = 0;
     let next = first;
 
@@ -204,23 +204,29 @@ function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index
 
         out[next] = x;
         out[next + 1] = y;
-        if (heights) heights[toHeightIndex(next)] = ring[j][2] || 0;
+        let h = 0;
+        if (heights) {
+            heights[toHeightIndex(next)] = ring[j][2] || 0;
+            // read back as a 32-bit float, so that clipping measures the same length for line metrics
+            h = heights[toHeightIndex(next)];
+        }
         next += 3;
 
         if (j > 0) {
             if (isPolygon) {
                 size += (x0 * y - x * y0) / 2; // area
             } else {
-                size += Math.sqrt(Math.pow(x - x0, 2) + Math.pow(y - y0, 2)); // length
+                size += Math.sqrt(Math.pow(x - x0, 2) + Math.pow(y - y0, 2) + Math.pow((h - h0) / EARTH_CIRCUMFERENCE_METERS, 2)); // length
             }
         }
         x0 = x;
         y0 = y;
+        h0 = h;
     }
 
     const last = next - 3;
     out[first + 2] = 1;
-    if (tolerance > 0) simplify(out, first, last, tolerance);
+    if (tolerance > 0) simplify(out, first, last, tolerance, isPolygon ? undefined : heights);
     out[last + 2] = 1;
 
     out[index] = ring.length;
