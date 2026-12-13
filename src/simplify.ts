@@ -7,8 +7,7 @@ import {EARTH_CIRCUMFERENCE_METERS} from './world-coordinate-helper';
  * @param first - index of the first coordinate in the segment
  * @param last - index of the last coordinate in the segment
  * @param sqTolerance - square tolerance value
- * @param heights - the height of each position in meters, see `toHeightIndex`. With it, a position is measured
- * in three dimensions.
+ * @param heights - the height of each position in meters, see `toHeightIndex`. Measures in three dimensions.
  */
 export function simplify(coords: number[] | Float64Array, first: number, last: number, sqTolerance: number, heights?: Float32Array) {
     const stack = [first, last];
@@ -16,11 +15,8 @@ export function simplify(coords: number[] | Float64Array, first: number, last: n
     while (stack.length) {
         last = stack.pop();
         first = stack.pop();
-        if (heights) {
-            simplifySegment3D(coords, first, last, sqTolerance, stack, heights);
-        } else {
-            simplifySegment(coords, first, last, sqTolerance, stack);
-        }
+        if (heights) simplifySegment3D(coords, first, last, sqTolerance, stack, heights);
+        else simplifySegment(coords, first, last, sqTolerance, stack);
     }
 }
 
@@ -64,8 +60,8 @@ function simplifySegment(coords: number[] | Float64Array, first: number, last: n
 }
 
 /**
- * `simplifySegment` in three dimensions. It is a loop of its own, with the distance to the segment written out,
- * because V8 only sometimes inlines the distance as a function, which makes simplifying take twice as long.
+ * `simplifySegment` with heights. The distance is written out because V8 only sometimes inlines it as a function,
+ * which makes simplifying take twice as long.
  */
 function simplifySegment3D(coords: number[] | Float64Array, first: number, last: number, sqTolerance: number, stack: number[], heights: Float32Array) {
     let maxSqDist = sqTolerance;
@@ -73,44 +69,27 @@ function simplifySegment3D(coords: number[] | Float64Array, first: number, last:
     let minPosToMid = last - first;
     let index;
 
+    let heightIndex = toHeightIndex(first);
     const ax = coords[first];
     const ay = coords[first + 1];
+    const az = heights[heightIndex] / EARTH_CIRCUMFERENCE_METERS;
     const bx = coords[last];
     const by = coords[last + 1];
-    const az = heights[toHeightIndex(first)] / EARTH_CIRCUMFERENCE_METERS;
     const bz = heights[toHeightIndex(last)] / EARTH_CIRCUMFERENCE_METERS;
-
-    let heightIndex = toHeightIndex(first);
+    const abx = bx - ax;
+    const aby = by - ay;
+    const abz = bz - az;
+    const abSqLength = abx * abx + aby * aby + abz * abz;
 
     for (let i = first + 3; i < last; i += 3) {
         const px = coords[i];
         const py = coords[i + 1];
         const pz = heights[++heightIndex] / EARTH_CIRCUMFERENCE_METERS;
-        let x = ax;
-        let y = ay;
-        let z = az;
-        let dx = bx - x;
-        let dy = by - y;
-        let dz = bz - z;
-
-        if (dx !== 0 || dy !== 0 || dz !== 0) {
-            const t = ((px - x) * dx + (py - y) * dy + (pz - z) * dz) / (dx * dx + dy * dy + dz * dz);
-
-            if (t > 1) {
-                x = bx;
-                y = by;
-                z = bz;
-
-            } else if (t > 0) {
-                x += dx * t;
-                y += dy * t;
-                z += dz * t;
-            }
-        }
-
-        dx = px - x;
-        dy = py - y;
-        dz = pz - z;
+        // t is NaN when a and b are the same position. It fails both tests, so the distance is measured from a.
+        const t = ((px - ax) * abx + (py - ay) * aby + (pz - az) * abz) / abSqLength;
+        const dx = px - (t > 1 ? bx : t > 0 ? ax + abx * t : ax);
+        const dy = py - (t > 1 ? by : t > 0 ? ay + aby * t : ay);
+        const dz = pz - (t > 1 ? bz : t > 0 ? az + abz * t : az);
         const d = dx * dx + dy * dy + dz * dz;
 
         if (d > maxSqDist) {
@@ -120,9 +99,7 @@ function simplifySegment3D(coords: number[] | Float64Array, first: number, last:
         }
 
         if (d === maxSqDist) {
-            // a workaround to ensure we choose a pivot close to the middle of the list,
-            // reducing recursion depth, for certain degenerate inputs
-            // https://github.com/mapbox/geojson-vt/issues/104
+            // prefer the pivot nearest the middle, see `simplifySegment`
             const posToMid = Math.abs(i - mid);
             if (posToMid < minPosToMid) {
                 index = i;
