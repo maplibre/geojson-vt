@@ -1,5 +1,6 @@
 import {test, expect} from 'vitest';
 import {GeoJSONVT} from '.';
+import {EARTH_CIRCUMFERENCE_METERS} from './world-coordinate-helper';
 
 test('publicly exposed cluster methods: getClusterExpansionZoom, getClusterChildren, getClusterLeaves', () => {
     const points = {
@@ -632,6 +633,39 @@ test('returns the height of a clustered point, and the average height of its poi
     index.updateClusterOptions(true, {radius: 20});
 
     expect(index.getTile(0, 0, 0).features.map(feature => feature.geometry)).toEqual([[[128, 128, 15]], [[384, 384, 30]]]);
+});
+
+test('keeps a height peak on a straight line once it is taller than the tolerance', () => {
+    const index = new GeoJSONVT({type: 'LineString', coordinates: [[1, 1, 0], [2, 1, 1000], [3, 1, 0]]}, {height: true});
+
+    // the tolerance is ~29 km on the ground at zoom 0 and ~460 m at zoom 6
+    expect(index.getTile(0, 0, 0).features[0].geometry[0]).toHaveLength(2);
+    expect(index.getTile(6, 32, 31).features[0].geometry[0]).toHaveLength(3);
+});
+
+test('keeps a line that climbs over a short distance once the climb is longer than the tolerance', () => {
+    const index = new GeoJSONVT({type: 'LineString', coordinates: [[1, 1, 0], [1, 1, 1000]]}, {height: true});
+
+    expect(index.getTile(0, 0, 0).features).toHaveLength(0);
+    expect(index.getTile(6, 32, 31).features[0].geometry).toEqual([[[728, 3368, 0], [728, 3368, 1000]]]);
+});
+
+test('simplifies a polygon in x and y only, whatever its heights', () => {
+    const index = new GeoJSONVT({type: 'Polygon', coordinates: [[[1, 1, 0], [2, 1, 1000], [3, 1, 0], [3, 3, 0], [1, 3, 0], [1, 1, 0]]]}, {height: true});
+
+    expect(index.getTile(6, 32, 31).features[0].geometry[0]).toHaveLength(5);
+});
+
+test('measures lineMetrics along the climb of a line with heights', () => {
+    // 0.3 of the world flat, then 0.3 across while climbing 0.4 of its width, which is 0.5 along the line
+    const index = new GeoJSONVT({type: 'LineString', coordinates: [[0.2, 0.25, 0], [0.5, 0.25, 0], [0.8, 0.25, 0.4 * EARTH_CIRCUMFERENCE_METERS]]}, {coordinates: 'unitSquare', wrap: false, height: true, lineMetrics: true, buffer: 0});
+
+    const {tags} = index.getTile(1, 1, 0).features[0];
+    expect(tags.geojsonvt_clip_start).toBeCloseTo(0.3 / 0.8);
+    expect(tags.geojsonvt_clip_end).toBe(1);
+
+    // this tile ends 0.25 into the 0.3 the climb goes across, which is 0.25 / 0.3 of its 0.5
+    expect(index.getTile(2, 2, 1).features[0].tags.geojsonvt_clip_end).toBeCloseTo((0.3 + 0.5 * 0.25 / 0.3) / 0.8);
 });
 
 test('getData returns the heights, after an update too', () => {

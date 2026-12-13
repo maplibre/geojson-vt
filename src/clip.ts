@@ -1,5 +1,6 @@
 
 import {createHeights, createFeature, createPointFeature, isHole, toHeightIndex} from './feature';
+import {EARTH_CIRCUMFERENCE_METERS} from './world-coordinate-helper';
 import type { GeoJSONVTInternalFeature, GeoJSONVTInternalLineStringFeature, GeoJSONVTInternalMultiLineStringFeature, GeoJSONVTInternalMultiPointFeature, GeoJSONVTInternalMultiPolygonFeature, GeoJSONVTInternalPolygonFeature, GeoJSONVTOptions, GeoJSONVTSourceCoords } from './definitions';
 
 export const enum AxisType {
@@ -254,7 +255,10 @@ function clipRing(geom: GeoJSONVTSourceCoords, offset: number, first: number, ri
         const b = axis === AxisType.X ? bx : by;
         let exited = false;
 
-        if (metricsOf) segLen = Math.sqrt(Math.pow(ax - bx, 2) + Math.pow(ay - by, 2));
+        if (metricsOf) {
+            const climb = heights ? (heights[toHeightIndex(i + 3)] - heights[toHeightIndex(i)]) / EARTH_CIRCUMFERENCE_METERS : 0;
+            segLen = Math.sqrt(Math.pow(ax - bx, 2) + Math.pow(ay - by, 2) + Math.pow(climb, 2));
+        }
 
         if (a < start) {
             // ---|-->  | (line enters the clip region from the left)
