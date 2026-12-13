@@ -1,11 +1,20 @@
 ## main
 ### ✨ Features and improvements
-- Add a `height` option that keeps the height of each position through tiling ([#279](https://github.com/maplibre/geojson-vt/issues/279)) (by [@lucaswoj](https://github.com/lucaswoj))
-- Simplify lines and measure `lineMetrics` in three dimensions with the `height` option, taking heights as meters ([#296](https://github.com/maplibre/geojson-vt/pull/296)) (by [@lucaswoj](https://github.com/lucaswoj))
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+
+## 7.1.0
+### ✨ Features and improvements
+- Add a `height` option that keeps the height of each position through tiling ([#279](https://github.com/maplibre/geojson-vt/issues/279)) (by [@lucaswoj](https://github.com/lucaswoj))
+- Simplify lines and measure `lineMetrics` in three dimensions with the `height` option, taking heights as meters ([#296](https://github.com/maplibre/geojson-vt/pull/296)) (by [@lucaswoj](https://github.com/lucaswoj))
+
+### 🐞 Bug fixes
+- fix: return no tile for a row outside the world when clustering ([#291](https://github.com/maplibre/geojson-vt/pull/291)) (by [@samipuro](https://github.com/samipuro))
+- fix: leave out the id of a clustered point that has none ([#290](https://github.com/maplibre/geojson-vt/pull/290)) (by [@samipuro](https://github.com/samipuro))
+- fix: wrap the tile x in getTile when clustering ([#289](https://github.com/maplibre/geojson-vt/pull/289)) (by [@samipuro](https://github.com/samipuro))
+- Add a `height` option that keeps Z through tiling ([#294](https://github.com/maplibre/geojson-vt/pull/294)) (by [@lucaswoj](https://github.com/lucaswoj))
 
 ## 7.0.1
 
