@@ -207,7 +207,7 @@ function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index
         let h = 0;
         if (heights) {
             heights[toHeightIndex(next)] = ring[j][2] || 0;
-            // read back as a 32-bit float, so that clipping measures the same length for line metrics
+            // read back as a 32-bit float
             h = heights[toHeightIndex(next)];
         }
         next += 3;
