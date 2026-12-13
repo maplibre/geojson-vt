@@ -7,7 +7,7 @@ import {EARTH_CIRCUMFERENCE_METERS} from './world-coordinate-helper';
  * @param first - index of the first coordinate in the segment
  * @param last - index of the last coordinate in the segment
  * @param sqTolerance - square tolerance value
- * @param heights - the height of each position in meters, see `toHeightIndex`. Measures in three dimensions.
+ * @param heights - the height of each position in meters, see `toHeightIndex`
  */
 export function simplify(coords: number[] | Float64Array, first: number, last: number, sqTolerance: number, heights?: Float32Array) {
     const stack = [first, last];

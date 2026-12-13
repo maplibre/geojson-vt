@@ -1,8 +1,8 @@
 import type {GeoJSONVTCoordinatesType} from './definitions';
 
 /**
- * The length of the equator, which is the width of the world. Dividing a height in meters by it weighs a meter of
- * height like a meter on the ground at the equator, which is close enough to measure height against x and y.
+ * The length of the equator. A height in meters divided by it is in world units, as if it lay on the ground at
+ * the equator.
  */
 export const EARTH_CIRCUMFERENCE_METERS = 40075016.686;
 
