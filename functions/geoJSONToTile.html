@@ -13,7 +13,7 @@
 <section class="tsd-panel">
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="geojsontotile"><span class="tsd-kind-call-signature">geoJSONToTile</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">data</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">GeoJSON</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">z</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">x</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">y</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="../types/GeoJSONToTileOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONToTileOptions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../types/GeoJSONVTTile.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTTile</a><a href="#geojsontotile" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="geojsontotile"><span class="tsd-kind-call-signature">geoJSONToTile</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#geojsontotiletoptions">TOptions</a> <span class="tsd-signature-keyword">extends</span> <a href="../types/GeoJSONToTileOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONToTileOptions</a> <span class="tsd-signature-symbol">=</span> <a href="../types/GeoJSONToTileOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONToTileOptions</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">data</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">GeoJSON</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">z</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">x</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">y</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">inputOptions</span><span class="tsd-signature-symbol">?:</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#geojsontotiletoptions">TOptions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../types/GeoJSONVTTile.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTTile</a><span class="tsd-signature-symbol">&lt;</span><a href="../types/GeoJSONVTPositionOf.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTPositionOf</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#geojsontotiletoptions">TOptions</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#geojsontotile" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Converts GeoJSON data directly to a single vector tile without building a tile index.</p>
 <p>Unlike the <a href="../classes/GeoJSONVT.html" class="tsd-kind-class">GeoJSONVT</a> class which builds a hierarchical tile index for efficient
@@ -24,6 +24,10 @@ repeated tile access, this function generates a single tile on-demand. This is u
 <li>You want to avoid the overhead of building a full tile index</li>
 </ul>
 </div>
+<section class="tsd-panel">
+<h4>Type Parameters</h4>
+<ul class="tsd-type-parameter-list">
+<li><span id="geojsontotiletoptions"><span class="tsd-kind-type-parameter">TOptions</span> <span class="tsd-signature-keyword">extends</span> <a href="../types/GeoJSONToTileOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONToTileOptions</a> = <a href="../types/GeoJSONToTileOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONToTileOptions</a></span></li></ul></section>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
@@ -39,10 +43,8 @@ repeated tile access, this function generates a single tile on-demand. This is u
 <li><span><span class="tsd-kind-parameter">y</span>: <span class="tsd-signature-type">number</span></span>
 <div class="tsd-comment tsd-typography"><p>Tile y coordinate</p>
 </div></li>
-<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">options</span>: <a href="../types/GeoJSONToTileOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONToTileOptions</a></span>
-<div class="tsd-comment tsd-typography"><p>Optional configuration for tile generation</p>
-</div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <a href="../types/GeoJSONVTTile.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTTile</a></h4><p>The generated tile with geometries in tile coordinates, or null if no features</p>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">inputOptions</span>: <a class="tsd-signature-type tsd-kind-type-parameter" href="#geojsontotiletoptions">TOptions</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../types/GeoJSONVTTile.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTTile</a><span class="tsd-signature-symbol">&lt;</span><a href="../types/GeoJSONVTPositionOf.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTPositionOf</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#geojsontotiletoptions">TOptions</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>The generated tile with geometries in tile coordinates, or null if no features</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-example">
@@ -51,7 +53,7 @@ repeated tile access, this function generates a single tile on-demand. This is u
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in index.d.ts:544</li></ul></aside></div></li></ul></section></div>
+<li>Defined in index.d.ts:581</li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

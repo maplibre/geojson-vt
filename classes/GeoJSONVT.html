@@ -9,12 +9,16 @@
 <div class="tsd-page-title">
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">GeoJSONVT</a></li></ul>
-<h1>Class GeoJSONVT</h1></div>
+<h1>Class GeoJSONVT&lt;TOptions&gt;</h1></div>
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>Main class for creating and managing a vector tile index from GeoJSON data.</p>
-</div></section><aside class="tsd-sources">
+</div></section>
+<section class="tsd-panel">
+<h4>Type Parameters</h4>
+<ul class="tsd-type-parameter-list">
+<li><span id="toptions"><span class="tsd-kind-type-parameter">TOptions</span> <span class="tsd-signature-keyword">extends</span> <a href="../types/GeoJSONVTOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTOptions</a> = <a href="../types/GeoJSONVTOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTOptions</a></span></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in index.d.ts:335</li></ul></aside>
+<li>Defined in index.d.ts:368</li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -41,16 +45,20 @@
 <h3 class="tsd-anchor-link" id="constructor"><span>constructor</span><a href="#constructor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="constructorgeojsonvt"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">GeoJSONVT</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">data</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">GeoJSON</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">?:</span> <a href="../types/GeoJSONVTOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTOptions</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">GeoJSONVT</a><a href="#constructorgeojsonvt" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="constructorgeojsonvt"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">GeoJSONVT</span><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#constructorgeojsonvttoptions">TOptions</a> <span class="tsd-signature-keyword">extends</span> <a href="../types/GeoJSONVTOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTOptions</a> <span class="tsd-signature-symbol">=</span> <a href="../types/GeoJSONVTOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTOptions</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">data</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">GeoJSON</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">inputOptions</span><span class="tsd-signature-symbol">?:</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#toptions">TOptions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">GeoJSONVT</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#toptions">TOptions</a><span class="tsd-signature-symbol">&gt;</span><a href="#constructorgeojsonvt" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
+<section class="tsd-panel">
+<h4>Type Parameters</h4>
+<ul class="tsd-type-parameter-list">
+<li><span id="constructorgeojsonvttoptions"><span class="tsd-kind-type-parameter">TOptions</span> <span class="tsd-signature-keyword">extends</span> <a href="../types/GeoJSONVTOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTOptions</a> = <a href="../types/GeoJSONVTOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTOptions</a></span></li></ul></section>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
 <ul class="tsd-parameter-list">
 <li><span><span class="tsd-kind-parameter">data</span>: <span class="tsd-signature-type">GeoJSON</span></span></li>
-<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">options</span>: <a href="../types/GeoJSONVTOptions.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTOptions</a></span></li></ul></div>
-<h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">GeoJSONVT</a></h4><aside class="tsd-sources">
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">inputOptions</span>: <a class="tsd-signature-type tsd-kind-type-parameter" href="#toptions">TOptions</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">GeoJSONVT</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#toptions">TOptions</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in index.d.ts:342</li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in index.d.ts:375</li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -71,7 +79,7 @@
 <h4 class="tsd-returns-title">Returns <a href="../types/ClusterOrPointFeature.html" class="tsd-signature-type tsd-kind-type-alias">ClusterOrPointFeature</a><span class="tsd-signature-symbol">[]</span></h4><p>the immediate children or null in case of non-clustered source</p>
 <aside class="tsd-sources">
 <ul>
-<li>Defined in index.d.ts:384</li></ul></aside></div></li></ul></section>
+<li>Defined in index.d.ts:417</li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getclusterexpansionzoom"><span>get<wbr/>Cluster<wbr/>Expansion<wbr/>Zoom</span><a href="#getclusterexpansionzoom" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -89,7 +97,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span></h4><p>the expansion zoom or null in case of non-clustered source</p>
 <aside class="tsd-sources">
 <ul>
-<li>Defined in index.d.ts:378</li></ul></aside></div></li></ul></section>
+<li>Defined in index.d.ts:411</li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getclusterleaves"><span>get<wbr/>Cluster<wbr/>Leaves</span><a href="#getclusterleaves" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -113,7 +121,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Feature</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Point</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-signature-symbol">[</span><span class="tsd-kind-index-signature">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">]:</span> <span class="tsd-signature-type">any</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">[]</span></h4><p>leaf point features under a cluster or null in case of non-clustered source</p>
 <aside class="tsd-sources">
 <ul>
-<li>Defined in index.d.ts:392</li></ul></aside></div></li></ul></section>
+<li>Defined in index.d.ts:425</li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getdata"><span>get<wbr/>Data</span><a href="#getdata" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -124,12 +132,12 @@
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">GeoJSON</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in index.d.ts:366</li></ul></aside></div></li></ul></section>
+<li>Defined in index.d.ts:399</li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="gettile"><span>get<wbr/>Tile</span><a href="#gettile" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="gettile-1"><span class="tsd-kind-call-signature">getTile</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">z</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">x</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">y</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../types/GeoJSONVTTile.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTTile</a><a href="#gettile-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="gettile-1"><span class="tsd-kind-call-signature">getTile</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">z</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">x</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">y</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../types/GeoJSONVTTile.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTTile</a><span class="tsd-signature-symbol">&lt;</span><a href="../types/GeoJSONVTPositionOf.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTPositionOf</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#toptions">TOptions</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><a href="#gettile-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Given z, x, and y tile coordinates, returns the corresponding tile with geometries in tile coordinates, much like MVT data is stored.</p>
 </div>
@@ -145,15 +153,15 @@
 <li><span><span class="tsd-kind-parameter">y</span>: <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">number</span></span>
 <div class="tsd-comment tsd-typography"><p>tile y coordinate</p>
 </div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <a href="../types/GeoJSONVTTile.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTTile</a></h4><p>the transformed tile or null if not found</p>
+<h4 class="tsd-returns-title">Returns <a href="../types/GeoJSONVTTile.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTTile</a><span class="tsd-signature-symbol">&lt;</span><a href="../types/GeoJSONVTPositionOf.html" class="tsd-signature-type tsd-kind-type-alias">GeoJSONVTPositionOf</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#toptions">TOptions</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><p>the transformed tile or null if not found</p>
 <aside class="tsd-sources">
 <ul>
-<li>Defined in index.d.ts:351</li></ul></aside></div></li></ul></section>
+<li>Defined in index.d.ts:384</li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="updateclusteroptions"><span>update<wbr/>Cluster<wbr/>Options</span><a href="#updateclusteroptions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="updateclusteroptions-1"><span class="tsd-kind-call-signature">updateClusterOptions</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">cluster</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">clusterOptions</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Omit</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/SuperclusterOptions.html" class="tsd-signature-type tsd-kind-type-alias">SuperclusterOptions</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">&quot;coordinates&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;wrap&quot;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#updateclusteroptions-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="updateclusteroptions-1"><span class="tsd-kind-call-signature">updateClusterOptions</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">cluster</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">clusterOptions</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Omit</span><span class="tsd-signature-symbol">&lt;</span><br/>        <a href="../types/SuperclusterOptions.html" class="tsd-signature-type tsd-kind-type-alias">SuperclusterOptions</a><span class="tsd-signature-symbol">,</span><br/>        <span class="tsd-signature-type">&quot;coordinates&quot;</span><br/>        <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;wrap&quot;</span><br/>        <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;height&quot;</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#updateclusteroptions-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Update supercluster options and regenerate the index - only available when <code>updateable</code> option is set to true.</p>
 </div>
@@ -163,12 +171,12 @@
 <li><span><span class="tsd-kind-parameter">cluster</span>: <span class="tsd-signature-type">boolean</span></span>
 <div class="tsd-comment tsd-typography"><p>whether to enable clustering</p>
 </div></li>
-<li><span><span class="tsd-kind-parameter">clusterOptions</span>: <span class="tsd-signature-type">Omit</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/SuperclusterOptions.html" class="tsd-signature-type tsd-kind-type-alias">SuperclusterOptions</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">&quot;coordinates&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;wrap&quot;</span><span class="tsd-signature-symbol">&gt;</span></span>
-<div class="tsd-comment tsd-typography"><p><a href="../types/SuperclusterOptions.html" class="tsd-kind-type-alias">SuperclusterOptions</a> without <code>coordinates</code> and <code>wrap</code>, which come from the index options</p>
+<li><span><span class="tsd-kind-parameter">clusterOptions</span>: <span class="tsd-signature-type">Omit</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/SuperclusterOptions.html" class="tsd-signature-type tsd-kind-type-alias">SuperclusterOptions</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">&quot;coordinates&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;wrap&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;height&quot;</span><span class="tsd-signature-symbol">&gt;</span></span>
+<div class="tsd-comment tsd-typography"><p><a href="../types/SuperclusterOptions.html" class="tsd-kind-type-alias">SuperclusterOptions</a> without <code>coordinates</code>, <code>wrap</code> and <code>height</code>, which come from the index options</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in index.d.ts:372</li></ul></aside></div></li></ul></section>
+<li>Defined in index.d.ts:405</li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="updatedata"><span>update<wbr/>Data</span><a href="#updatedata" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -186,7 +194,7 @@
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">filter</span>: <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">feature</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Feature</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">boolean</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in index.d.ts:356</li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in index.d.ts:389</li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
