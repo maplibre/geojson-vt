@@ -8,6 +8,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/geojson-vt.mjs",
       "default": "./dist/geojson-vt.mjs"
+    },
+    "./vector-tile": {
+      "types": "./dist/vector-tile.d.ts",
+      "import": "./dist/vector-tile.mjs",
+      "default": "./dist/vector-tile.mjs"
     }
   },
   "sideEffects": false,
@@ -25,12 +30,15 @@
   "unpkg": "dist/geojson-vt.js",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@mapbox/vector-tile": "^3.0.0",
+    "@maplibre/vt-pbf": "^4.3.5",
     "@types/benchmark": "^2.1.5",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "benchmark": "^2.1.4",
     "eslint": "^10.17.0",
+    "pbf": "^5.2.1",
     "rolldown": "^1.4.0",
     "rolldown-plugin-dts": "^0.31.0",
     "tsx": "^4.23.15",
@@ -60,6 +68,7 @@
     "url": "https://github.com/maplibre/geojson-vt"
   },
   "dependencies": {
+    "@mapbox/point-geometry": "^1.1.0",
     "kdbush": "^4.1.0"
   }
 }

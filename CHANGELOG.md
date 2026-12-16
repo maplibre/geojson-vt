@@ -2,6 +2,7 @@
 ### ✨ Features and improvements
 - Add a `height` option that keeps the height of each position through tiling ([#279](https://github.com/maplibre/geojson-vt/issues/279)) (by [@lucaswoj](https://github.com/lucaswoj))
 - Simplify lines and measure `lineMetrics` in three dimensions with the `height` option, taking heights as meters ([#296](https://github.com/maplibre/geojson-vt/pull/296)) (by [@lucaswoj](https://github.com/lucaswoj))
+- Add `toVectorTile` under `@maplibre/geojson-vt/vector-tile` to read tiles as vector tiles, heights included
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes

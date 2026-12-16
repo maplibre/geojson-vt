@@ -24,7 +24,25 @@ export default defineConfig([
         }
     },
     {
+        input: 'src/vector-tile.ts',
+        output: {
+            format: 'esm',
+            file: 'dist/vector-tile.mjs',
+            sourcemap: true
+        },
+        external: Object.keys(packageJSON.dependencies)
+    },
+    {
         input: {index: 'src/index.ts'},
+        output: {
+            dir: 'dist',
+            format: 'esm'
+        },
+        external: Object.keys(packageJSON.dependencies),
+        plugins: [dts({dtsOnly: true})]
+    },
+    {
+        input: {'vector-tile': 'src/vector-tile.ts'},
         output: {
             dir: 'dist',
             format: 'esm'
