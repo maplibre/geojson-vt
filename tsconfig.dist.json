@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "skipLibCheck": false
+  },
+  "include": [
+    "dist/index.d.ts"
+  ]
+}

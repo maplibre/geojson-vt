@@ -114,6 +114,22 @@ All properties in the diff are optional, but at least one operation should be sp
 
 To use `updateData`, the index must be created with the `updateable: true` option.
 
+### Reading tiles as vector tiles
+
+`toVectorTile` gives a view of tiles that reads like a vector tile decoded by [`@mapbox/vector-tile`](https://github.com/mapbox/vector-tile-js), so anything that reads those can read tiles from the index. [vt-pbf](https://github.com/maplibre/vt-pbf) encodes the view to the vector tile format.
+
+```js
+import {toVectorTile} from '@maplibre/geojson-vt';
+import {fromVectorTileJs} from '@maplibre/vt-pbf';
+
+var vectorTile = toVectorTile({roads: tileIndex.getTile(z, x, y)}, {extent: 4096});
+var feature = vectorTile.layers.roads.feature(0);
+feature.loadGeometry(); // positions in tile coordinates, as @mapbox/point-geometry points
+feature.loadHeights();  // the height of each position, with the `height` option
+
+var bytes = fromVectorTileJs(vectorTile);
+```
+
 ### Install
 
 Install using NPM (`npm install @maplibre/geojson-vt`), then:
