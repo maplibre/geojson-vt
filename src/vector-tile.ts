@@ -1,7 +1,5 @@
 import Point from '@mapbox/point-geometry';
-import type {GeoJSONVTFeature, GeoJSONVTFeatureNonPoint, GeoJSONVTFeaturePoint, GeoJSONVTPosition, GeoJSONVTTile} from './definitions';
-
-export type {GeoJSONVTFeature, GeoJSONVTFeatureNonPoint, GeoJSONVTFeaturePoint, GeoJSONVTPosition, GeoJSONVTTile};
+import type {GeoJSONVTFeature, GeoJSONVTPosition, GeoJSONVTTile} from './definitions';
 
 export type VectorTileViewOptions = {
     /**

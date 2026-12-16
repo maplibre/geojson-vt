@@ -119,7 +119,7 @@ To use `updateData`, the index must be created with the `updateable: true` optio
 `toVectorTile` gives a view of tiles that reads like a vector tile decoded by [`@mapbox/vector-tile`](https://github.com/mapbox/vector-tile-js), so anything that reads those can read tiles from the index. [vt-pbf](https://github.com/maplibre/vt-pbf) encodes the view to the vector tile format.
 
 ```js
-import {toVectorTile} from '@maplibre/geojson-vt/vector-tile';
+import {toVectorTile} from '@maplibre/geojson-vt';
 import {fromVectorTileJs} from '@maplibre/vt-pbf';
 
 var vectorTile = toVectorTile({roads: tileIndex.getTile(z, x, y)}, {extent: 4096});

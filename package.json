@@ -8,11 +8,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/geojson-vt.mjs",
       "default": "./dist/geojson-vt.mjs"
-    },
-    "./vector-tile": {
-      "types": "./dist/vector-tile.d.ts",
-      "import": "./dist/vector-tile.mjs",
-      "default": "./dist/vector-tile.mjs"
     }
   },
   "sideEffects": false,
