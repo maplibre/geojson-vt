@@ -19,7 +19,7 @@ export type VectorTileViewOptions = {
  */
 export class VectorTileFeatureView {
     type: 1 | 2 | 3;
-    properties: GeoJSON.GeoJsonProperties;
+    properties: NonNullable<GeoJSON.GeoJsonProperties>;
     /**
      * The id of the feature. A string id is read as a base 10 integer, and a feature whose id is not a number has none,
      * since a vector tile can only hold integer ids.
@@ -47,12 +47,12 @@ export class VectorTileFeatureView {
 
     /**
      * Returns the height of each position of `loadGeometry()`, ring by ring, or `undefined` when the index was not built
-     * with the `height` option.
+     * with the `height` option. An index built with it gives every position a height, so the first one tells.
      */
     loadHeights(): number[][] | undefined {
         const rings = this.rings();
         if (rings[0]?.[0]?.length !== 3) return undefined;
-        return rings.map(ring => ring.map(position => position[2]));
+        return (rings as [number, number, number][][]).map(ring => ring.map(position => position[2]));
     }
 
     private rings(): GeoJSONVTPosition[][] {
@@ -79,10 +79,12 @@ export class VectorTileLayerView {
     }
 
     /**
-     * Returns the feature at index `i`.
+     * Returns the feature at index `i`, and throws when the layer has no feature there.
      */
     feature(i: number): VectorTileFeatureView {
-        return new VectorTileFeatureView(this.features[i], this.extent);
+        const feature = this.features[i];
+        if (!feature) throw new Error('feature index out of bounds');
+        return new VectorTileFeatureView(feature, this.extent);
     }
 }
 
@@ -94,8 +96,8 @@ export class VectorTileView {
 
     constructor(layers: Record<string, GeoJSONVTTile<GeoJSONVTPosition>>, options: VectorTileViewOptions = {}) {
         const {version = 2, extent = 4096} = options;
-        for (const name in layers) {
-            this.layers[name] = new VectorTileLayerView(name, layers[name], version, extent);
+        for (const [name, tile] of Object.entries(layers)) {
+            this.layers[name] = new VectorTileLayerView(name, tile, version, extent);
         }
     }
 }
