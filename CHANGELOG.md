@@ -6,9 +6,9 @@
 - _...Add new stuff here..._
 
 ## 7.1.1
-### ✨ Features and improvements
 
 ### 🐞 Bug fixes
+
 - Stop bundling `@mapbox/point-geometry` and `kdbush` into the ESM build, so bundlers can share them with the app ([#304](https://github.com/maplibre/geojson-vt/pull/304))
 
 ## 7.1.0
