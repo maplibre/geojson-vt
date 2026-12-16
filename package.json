@@ -25,23 +25,27 @@
   "unpkg": "dist/geojson-vt.js",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@mapbox/vector-tile": "^3.0.0",
+    "@maplibre/vt-pbf": "^4.3.5",
     "@types/benchmark": "^2.1.5",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "benchmark": "^2.1.4",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
+    "pbf": "^5.2.1",
     "rolldown": "^1.4.0",
-    "rolldown-plugin-dts": "^0.30.4",
+    "rolldown-plugin-dts": "^0.31.0",
     "tsx": "^4.23.15",
     "typedoc": "^0.28.20",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.74.0",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^5.0.3"
   },
   "license": "ISC",
   "scripts": {
     "lint": "eslint",
+    "typecheck": "tsc && tsc -p tsconfig.dist.json",
     "test": "vitest",
     "coverage": "vitest run --coverage",
     "build": "rolldown -c",
@@ -60,6 +64,7 @@
     "url": "https://github.com/maplibre/geojson-vt"
   },
   "dependencies": {
+    "@mapbox/point-geometry": "^1.1.0",
     "kdbush": "^4.1.0"
   }
 }

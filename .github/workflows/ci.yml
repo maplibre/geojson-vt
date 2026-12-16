@@ -26,6 +26,9 @@ jobs:
       - name: Run lint
         run: npm run lint
 
+      - name: Type check the source and the bundled declarations
+        run: npm run typecheck
+
       - name: Run tests
         run: npx vitest run --coverage
 
