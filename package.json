@@ -45,6 +45,7 @@
   "license": "ISC",
   "scripts": {
     "lint": "eslint",
+    "typecheck": "tsc && tsc -p tsconfig.dist.json",
     "test": "vitest",
     "coverage": "vitest run --coverage",
     "build": "rolldown -c",
