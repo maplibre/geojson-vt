@@ -21,7 +21,8 @@ export default defineConfig([
             format: 'esm',
             file: 'dist/geojson-vt.mjs',
             sourcemap: true
-        }
+        },
+        external: Object.keys(packageJSON.dependencies)
     },
     {
         input: {index: 'src/index.ts'},
