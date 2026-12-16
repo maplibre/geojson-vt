@@ -4,6 +4,7 @@
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._
+- Stop bundling `@mapbox/point-geometry` and `kdbush` into the ESM build, so bundlers can share them with the app
 
 ## 7.1.0
 
