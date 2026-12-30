@@ -214,7 +214,10 @@ function convertRing(ring: GeoJSON.Position[], out: GeoJSONVTSourceCoords, index
 
         if (j > 0) {
             if (isPolygon) {
-                size += (x0 * y - x * y0) / 2; // area
+                // Measure triangles relative to the first vertex so small areas
+                // are not lost when subtracting products of world coordinates.
+                const ox = out[first], oy = out[first + 1];
+                size += ((x0 - ox) * (y - oy) - (x - ox) * (y0 - oy)) / 2;
             } else {
                 size += Math.sqrt(Math.pow(x - x0, 2) + Math.pow(y - y0, 2) + Math.pow((h - h0) / EARTH_CIRCUMFERENCE_METERS, 2)); // length
             }

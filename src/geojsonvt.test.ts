@@ -683,3 +683,21 @@ test('getData returns the heights, after an update too', () => {
     ]);
     expect(index.getTile(0, 0, 0).features.map(feature => feature.geometry)).toEqual([[[[1024, 2048, 10], [3072, 2048, 0]]], [[2048, 2048, 30]]]);
 });
+
+test('small polygons survive the same area threshold after translation', () => {
+    const z = 20;
+    const side = 2 ** -28; // 16 tile units at zoom 20
+    for (const tile of [0, 3 * 2 ** (z - 2)]) {
+        const x = (tile + 0.5) / 2 ** z;
+        const index = new GeoJSONVT({
+            type: 'Polygon',
+            coordinates: [[[x, x], [x + side, x], [x + side, x + side], [x, x + side], [x, x]]]
+        }, {coordinates: 'unitSquare', wrap: false, maxZoom: z + 1});
+
+        const {features} = index.getTile(z, tile, tile);
+        expect(features).toHaveLength(1);
+        expect(features[0].geometry).toEqual([
+            [[2048, 2048], [2064, 2048], [2064, 2064], [2048, 2064], [2048, 2048]]
+        ]);
+    }
+});
